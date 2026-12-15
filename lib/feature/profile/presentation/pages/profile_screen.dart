@@ -44,6 +44,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     return AppScreen(
       title: LocaleKeys.profileScreen.tr(),
+      icon: Icons.person_rounded,
+      accent: const Color(0xFFB498FF),
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12.0),
         child: SingleChildScrollView(
@@ -166,7 +168,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 120),
+              const SizedBox(height: 160),
             ],
           ),
         ),

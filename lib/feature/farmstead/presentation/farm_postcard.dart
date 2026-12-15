@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../domain/farm_types.dart';
 import '../game/farm_art.dart';
 import '../game/farm_scenery.dart';
+import '../game/farm_animal_sprites.dart';
 
 /// Reuses the actual farm artwork in the menu instead of loading a large image.
 class FarmPostcard extends StatelessWidget {
@@ -10,12 +11,22 @@ class FarmPostcard extends StatelessWidget {
   Widget build(BuildContext context) => Center(
     child: ClipRRect(
       borderRadius: BorderRadius.circular(28),
-      child: SizedBox(width: 340, height: 145, child: CustomPaint(painter: _FarmPostcardPainter())),
+      child: SizedBox(
+        width: 340,
+        height: 145,
+        child: FutureBuilder<void>(
+          future: FarmAnimalSprites.instance.load(),
+          builder: (_, snapshot) =>
+              CustomPaint(painter: _FarmPostcardPainter(loaded: snapshot.connectionState == ConnectionState.done)),
+        ),
+      ),
     ),
   );
 }
 
 class _FarmPostcardPainter extends CustomPainter {
+  _FarmPostcardPainter({required this.loaded});
+  final bool loaded;
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
@@ -30,5 +41,5 @@ class _FarmPostcardPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_FarmPostcardPainter oldDelegate) => false;
+  bool shouldRepaint(_FarmPostcardPainter oldDelegate) => oldDelegate.loaded != loaded;
 }

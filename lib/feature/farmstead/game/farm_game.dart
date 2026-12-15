@@ -10,6 +10,8 @@ import 'farm_art.dart';
 import 'farm_scenery.dart';
 import 'farm_feedback.dart';
 import 'farm_effects.dart';
+import 'farm_animal_motion.dart';
+import 'farm_animal_sprites.dart';
 
 enum FarmBuilding { well, warehouse, truck }
 
@@ -18,6 +20,7 @@ class FarmGame extends FlameGame {
   final FarmCubit cubit;
   final feedback = FarmFeedback();
   final effects = FarmEffects();
+  final motion = FarmAnimalMotion();
   bool reduceMotion = false;
   double _accumulator = 0, visualTime = 0;
   String? _run;
@@ -28,12 +31,20 @@ class FarmGame extends FlameGame {
   Color backgroundColor() => const Color(0xffcceadb);
   @override
   Future<void> onLoad() async {
+    await FarmAnimalSprites.instance.load();
     await add(_FarmScene(this));
   }
 
   @override
   void update(double dt) {
     super.update(dt);
+    final currentRun = cubit.engine?.runId;
+    if (_run != currentRun) {
+      _run = currentRun;
+      _previous.clear();
+      motion.clear();
+      effects.clear();
+    }
     if (cubit.engine?.playing == true && !cubit.inMenu) {
       visualTime += dt.clamp(0, 0.15);
       effects.update(dt.clamp(0, 0.15));
@@ -47,14 +58,11 @@ class FarmGame extends FlameGame {
           ..addEntries(animals.map((a) => MapEntry(a.id, Offset(a.position.x, a.position.y))));
       }
       cubit.tick(1 / 30);
+      final e = cubit.engine;
+      if (e != null) motion.update(e.animals, 1 / 30, playing: e.playing && !cubit.inMenu);
       _accumulator -= 1 / 30;
     }
     final e = cubit.engine;
-    if (_run != e?.runId) {
-      _run = e?.runId;
-      _previous.clear();
-      effects.clear();
-    }
     if (e != null && e.events.isNotEmpty) {
       for (final event in e.events) {
         effects.add(event, reduceMotion: reduceMotion);
@@ -83,9 +91,8 @@ class FarmGame extends FlameGame {
       return FarmBuilding.truck;
     }
     final hit = math.max(25.0, 24 / sceneScale);
-    final bears =
-        e.animals.where((a) => a.kind == AnimalKind.bear && a.position.distance(point) < math.max(32, hit)).toList()
-          ..sort((a, b) => a.position.distance(point).compareTo(b.position.distance(point)));
+    final bears = e.animals.where((a) => a.kind == AnimalKind.bear && _hitsAnimal(a, point, hit)).toList()
+      ..sort((a, b) => a.position.distance(point).compareTo(b.position.distance(point)));
     if (bears.isNotEmpty) {
       cubit.action((e) => e.cageBear(bears.first.id));
       return null;
@@ -96,9 +103,18 @@ class FarmGame extends FlameGame {
       cubit.action((e) => e.collect(products.first.id));
       return null;
     }
-    if (e.animals.any((a) => a.position.distance(point) < 24)) return null;
+    if (e.animals.any((a) => _hitsAnimal(a, point, hit))) return null;
     cubit.action((e) => e.plant(local.dx, local.dy));
     return null;
+  }
+
+  bool _hitsAnimal(FarmAnimal animal, FarmPoint point, double minimum) {
+    final large = animal.kind == AnimalKind.bear || animal.kind == AnimalKind.cow;
+    final rx = math.max(large ? 39.0 : 27.0, minimum);
+    final ry = math.max(large ? 43.0 : 34.0, minimum);
+    final dx = (point.x - animal.position.x) / rx;
+    final dy = (point.y - animal.position.y + 10) / ry;
+    return dx * dx + dy * dy <= 1;
   }
 
   @override
@@ -150,7 +166,14 @@ class _FarmScene extends Component {
     );
     final ordered = e.animals.toList()..sort((a, b) => a.position.y.compareTo(b.position.y));
     for (final a in ordered) {
-      FarmArt.animal(c, a, decorTime, at: farm.positionOf(a));
+      FarmArt.animal(
+        c,
+        a,
+        decorTime,
+        at: farm.positionOf(a),
+        pose: farm.motion.poseFor(a.id),
+        reduceMotion: farm.reduceMotion,
+      );
     }
     for (final p in e.products) {
       if (p.age > 37 && (farm.visualTime * 5).floor().isEven) continue;

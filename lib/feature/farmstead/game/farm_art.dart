@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 import 'dart:ui';
 import '../domain/farm_types.dart';
+import 'farm_animal_motion.dart';
+import 'farm_animal_sprites.dart';
 
-/// Original vector animals: zero image downloads and crisp at any density.
+/// Shared product art, cached animal sprites and gameplay indicators.
 class FarmArt {
   static final Paint _paint = Paint()..isAntiAlias = true;
   static void oval(Canvas c, Rect r, Color color) {
@@ -36,10 +38,27 @@ class FarmArt {
     c.drawPath(path, _paint);
   }
 
-  static void animal(Canvas c, FarmAnimal a, double time, {Offset? at}) {
+  static void animal(
+    Canvas c,
+    FarmAnimal a,
+    double time, {
+    Offset? at,
+    FarmAnimalPose? pose,
+    bool reduceMotion = false,
+  }) {
     c.save();
     c.translate(at?.dx ?? a.position.x, at?.dy ?? a.position.y);
-    oval(c, const Rect.fromLTWH(-18, 10, 36, 10), const Color(0x250b3421));
+    final shadow = a.kind == AnimalKind.cow || a.kind == AnimalKind.bear ? 27.0 : 20.0;
+    oval(c, Rect.fromLTWH(-shadow, 13, shadow * 2, 10), const Color(0x250b3421));
+    final hasSprite = FarmAnimalSprites.instance.draw(c, a.kind, pose: pose, reduceMotion: reduceMotion);
+    if (!hasSprite) _fallbackAnimal(c, a, time);
+    _animalIndicators(c, a, time);
+    c.restore();
+  }
+
+  /// Keeps an intelligible silhouette while the menu's atlas Future loads.
+  static void _fallbackAnimal(Canvas c, FarmAnimal a, double time) {
+    c.save();
     final eating = a.producer && a.target != null && a.actionTime > 0;
     c.translate(0, math.sin(time * (eating ? 9 : 5) + a.id) * (eating ? 2 : 1.3));
     final white = const Color(0xfffff5d9), dark = const Color(0xff293d32);
@@ -101,19 +120,29 @@ class FarmArt {
       for (final x in [-9.0, 11.0]) {
         line(c, Offset(x, 9), Offset(x, 17), color, 6);
       }
-      if (a.caged) {
-        for (var i = 0; i < 5; i++) {
-          final x = -25.0 + i * 12;
-          line(c, Offset(x, -37), Offset(x, 25), const Color(0xffcbd5d2), 3);
-        }
-        line(c, const Offset(-25, -37), const Offset(23, -37), white, 3);
-        line(c, const Offset(-25, 25), const Offset(23, 25), white, 3);
+    }
+    c.restore();
+  }
+
+  static void _animalIndicators(Canvas c, FarmAnimal a, double time) {
+    if (a.caged) {
+      oval(c, const Rect.fromLTWH(-31, 15, 62, 18), const Color(0xff748880));
+      for (var i = 0; i < 6; i++) {
+        final x = -30.0 + i * 12;
+        line(c, Offset(x, -52), Offset(x, 24), const Color(0xffcbd5d2), 3);
+        line(c, Offset(x - 1, -51), Offset(x - 1, 21), const Color(0x88ffffff), 1);
       }
+      line(c, const Offset(-30, -52), const Offset(30, -52), const Color(0xffeff4ec), 4);
+      line(c, const Offset(-30, 24), const Offset(30, 24), const Color(0xffb6c5bc), 4);
+      circle(c, 3, 2, 5, const Color(0xffebbd57));
+      line(c, const Offset(3, 1), const Offset(3, 4), const Color(0xff6f5834), 1.5);
     }
     if (a.producer) {
       final hungry = a.hunger < 25;
       if (hungry) {
-        circle(c, 0, -35, 5, const Color(0xffed634c));
+        circle(c, 0, -53, 6, const Color(0xffed634c));
+        line(c, const Offset(0, -56), const Offset(0, -53), const Color(0xffffffff), 1.5);
+        circle(c, 0, -50, 0.8, const Color(0xffffffff));
       }
       _paint.color = const Color(0x55000000);
       c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-14, 25, 28, 3), const Radius.circular(2)), _paint);
@@ -122,7 +151,7 @@ class FarmArt {
     }
     if (a.carrying != null) {
       c.save();
-      c.translate(-17, -14);
+      c.translate(-23, -13);
       product(c, a.carrying!, 0);
       c.restore();
     }
@@ -134,7 +163,6 @@ class FarmArt {
       c.drawArc(const Rect.fromLTWH(-19, -42, 17, 17), -math.pi / 2, math.pi * 2 * a.actionTime / 8, false, _paint);
       _paint.style = PaintingStyle.fill;
     }
-    c.restore();
   }
 
   static void product(Canvas c, ProductKind kind, double time) {

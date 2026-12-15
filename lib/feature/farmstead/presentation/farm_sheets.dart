@@ -6,6 +6,7 @@ import '../domain/farm_types.dart';
 import 'farm_cubit.dart';
 import 'farm_strings.dart';
 import 'farm_widgets.dart';
+import 'farm_animal_portrait.dart';
 
 Future<void> showFarmSheet(BuildContext context, String kind) async {
   final cubit = context.read<FarmCubit>(), e = cubit.engine;
@@ -82,11 +83,18 @@ class _FarmSheetState extends State<FarmSheet> {
                     .map(
                       (a) => Padding(
                         padding: const EdgeInsets.only(bottom: 12),
-                        child: FarmButton(
-                          label: '${animalName(a)} · ${FarmBalance.buy[a.index]}',
-                          icon: animalIcon(a),
-                          enabled: e.level.id >= FarmBalance.unlock(a),
-                          onTap: () => _act((e) => e.buy(a)),
+                        child: Row(
+                          children: [
+                            FarmAnimalPortrait(kind: a),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: FarmButton(
+                                label: '${animalName(a)} · ${FarmBalance.buy[a.index]}',
+                                enabled: e.level.id >= FarmBalance.unlock(a),
+                                onTap: () => _act((e) => e.buy(a)),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -135,6 +143,7 @@ class _FarmSheetState extends State<FarmSheet> {
                       (a) => CheckboxListTile(
                         contentPadding: EdgeInsets.zero,
                         activeColor: farmGreen,
+                        secondary: FarmAnimalPortrait(kind: a.kind, size: 44),
                         value: _animals.contains(a.id),
                         title: Text('${animalName(a.kind)} #${a.id}', style: const TextStyle(color: farmInk)),
                         subtitle: Text(

@@ -46,4 +46,23 @@ abstract class LocaleKeys {
   static const String shareDesc = 'share_desc';
   static const String share = 'share';
   static const String linkCopied = 'link_copied';
+  static const String offlineReady = 'offline_ready';
+  static const String dailyTab = 'daily.tab';
+  static const String dailyTitle = 'daily.title';
+  static const String dailyToday = 'daily.today';
+  static const String dailyCompleted = 'daily.completed';
+  static const String dailyStart = 'daily.start';
+  static const String dailyComeBack = 'daily.comeBack';
+  static const String dailyStreak = 'daily.streak';
+  static const String dailyBest = 'daily.best';
+  static const String dailyTotal = 'daily.total';
+  static const String dailyDays = 'daily.days';
+  static const String dailyWeek = 'daily.week';
+  static const String dailyWeekHint = 'daily.weekHint';
+  static const String dailyDone = 'daily.done';
+  static const String dailyPending = 'daily.pending';
+  static const String splashEyebrow = 'splash.eyebrow';
+  static const String splashTagline = 'splash.tagline';
+  static const String splashCollection = 'splash.collection';
+  static const String splashOffline = 'splash.offline';
 }

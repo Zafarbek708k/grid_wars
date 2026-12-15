@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/painting.dart';
 import '../domain/farm_types.dart';
 import 'farm_art.dart';
+import 'farm_animal_motion.dart';
 
 class FarmEffects {
   final List<_Effect> _active = [];
@@ -35,7 +36,11 @@ class FarmEffects {
         final ghost = FarmAnimal(0, e.animal!, FarmPoint(0, 0));
         c.translate(fx.reduceMotion ? 0 : -80 * t, 0);
         c.saveLayer(const Rect.fromLTWH(-40, -45, 85, 85), Paint()..color = Color.fromRGBO(255, 255, 255, 1 - t));
-        FarmArt.animal(c, ghost, fx.age * 2);
+        final pose = FarmAnimalPose(ghost)
+          ..clip = FarmAnimalClip.walk
+          ..facing = -1
+          ..stride = fx.age * 12;
+        FarmArt.animal(c, ghost, fx.age * 2, pose: pose, reduceMotion: fx.reduceMotion);
         c.restore();
       } else if (e.key == 'collect' && e.product != null && !fx.reduceMotion) {
         final eased = 1 - math.pow(1 - t, 3).toDouble();

@@ -1,65 +1,51 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:grid_wars/core/constants/app_colors.dart';
-import 'package:grid_wars/core/extensions/context_extension.dart';
+import 'package:grid_wars/core/constants/locale_keys.dart';
+import 'package:grid_wars/core/widgets/arcade_surface.dart';
+import 'package:grid_wars/core/widgets/buttons/arcade_pressable.dart';
 import 'package:grid_wars/feature/daily_challenge/domain/services/daily_challenge_service.dart';
-import 'package:grid_wars/feature/profile/presentation/widgets/profile_card.dart';
+import 'package:grid_wars/feature/daily_challenge/presentation/widgets/daily_challenge_stats.dart';
+import 'package:grid_wars/feature/navigation/presentation/blocs/navigator_cubit.dart';
 
-/// Read-only summary of the Daily Challenge streak, for the Profile screen.
-/// The full interactive view (today's featured game, 7-day strip) lives in
-/// the Daily Challenge tab itself.
 class DailyChallengeSummaryCard extends StatelessWidget {
   const DailyChallengeSummaryCard({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return ProfileCard(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text.rich(
-            TextSpan(
-              children: [
-                const WidgetSpan(child: Icon(Icons.local_fire_department, color: Colors.orangeAccent)),
-                const WidgetSpan(child: SizedBox(width: 6)),
-                TextSpan(text: 'Daily Challenge', style: context.textTheme.headlineMedium),
-              ],
+          ArcadePressable(
+            onTap: () => context.read<BottomNavigationBarCubit>().changeIndex(1),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 16),
+              child: Row(
+                children: [
+                  const ExcludeSemantics(
+                    child: ArcadeBadge(icon: Icons.emoji_events_rounded, color: Color(0xFFFFC776), size: 32),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      LocaleKeys.dailyTitle.tr(),
+                      style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, color: Color(0xFFFFC776)),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _Stat(label: 'STREAK', value: '${DailyChallengeService.currentStreak}', color: Colors.orangeAccent),
-              ),
-              Expanded(
-                child: _Stat(label: 'BEST', value: '${DailyChallengeService.longestStreak}', color: Colors.amberAccent),
-              ),
-              Expanded(
-                child: _Stat(label: 'TOTAL', value: '${DailyChallengeService.totalCompleted}', color: Colors.greenAccent),
-              ),
-            ],
+          DailyChallengeStats(
+            streak: DailyChallengeService.currentStreak,
+            best: DailyChallengeService.longestStreak,
+            total: DailyChallengeService.totalCompleted,
           ),
         ],
       ),
-    );
-  }
-}
-
-class _Stat extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color color;
-
-  const _Stat({required this.label, required this.value, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(value, style: TextStyle(color: color, fontSize: 20, fontWeight: FontWeight.w900)),
-        Text(label, style: const TextStyle(color: AppColors.grey, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
-      ],
     );
   }
 }

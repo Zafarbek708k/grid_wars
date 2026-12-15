@@ -1,10 +1,10 @@
-# Farmstead in Game Hub
+# Farmstead in GridArena
 
 Farmstead is an original offline farm management mini-game, inspired by the genre described in [the technical task](FARM_GAME_TECHNICAL_TASK_UZ.md). It does not reuse Farm Frenzy code, names, illustrations or audio.
 
 ## Playing
 
-1. Open **Farmstead** from the first tile in Game Hub's Home grid. Choose an unlocked level, review the goals and start.
+1. Open **Farmstead** from the first tile in GridArena's Home grid. Choose an unlocked level, review the goals and start.
 2. Dismiss the level tutorial. Six grass patches and ten water units are available initially.
 3. Tap empty ground to plant grass: one patch costs one water unit and provides three meals. Ducks, sheep and cows eat automatically when hungry.
 4. Tap products to put them in the warehouse. Ducks give eggs, sheep give wool, cows give milk. A yellow bar shows hunger; red warns that an animal needs food. Products left on the ground expire after 45 seconds and blink near expiry.
@@ -27,8 +27,9 @@ The pause button and system Back pause gameplay. Backgrounding pauses and saves 
 - Level briefs, tutorials, pause/results, replay/next-level actions and local resume.
 - English, Uzbek and Russian text under the `farmstead` translation namespace.
 - Home route `/farmstead`, Profile medals/times, general completion history and Daily Challenge completion reporting.
-- Original Canvas-drawn artwork, growing grass, product pop/pickup flights, cage particles, water feedback, truck travel and animal departure effects. Movement rendering interpolates between simulation steps. Decorative motion respects the system's disable-animations setting.
-- Original optional music/effects; the five WAV files total **219,340 bytes**. No new package dependencies or image atlases were added.
+- Six original illustrated animal sprite atlases with idle, eight-frame walking and feeding clips. The renderer follows travelled distance and horizontal direction; paused animals retain their current frame. Cage, hunger and carried-product indicators are drawn over the sprites. The same illustrations appear in the menu, animal shop and sale panel.
+- Canvas-drawn scenery, growing grass, product pop/pickup flights, cage particles, water feedback, truck travel and animal departure effects. Movement rendering interpolates between simulation steps. Decorative motion respects the system's disable-animations setting.
+- Original optional music/effects; the five WAV files total **219,340 bytes**. The six WebP animal atlases add **1,065,146 bytes** (640×640 each; 160×160 frames). No new package dependencies were added. GIF previews remain in documentation and are not bundled into the app.
 
 ## Source map
 
@@ -47,7 +48,9 @@ lib/feature/farmstead/
     farm_save_repository.dart versioned saves and previous valid backup
   game/
     farm_game.dart            Flame renderer, fixed-step clock and tap mapping
-    farm_art.dart             original animals and product drawings
+    farm_art.dart             product drawings and sprite/status composition
+    farm_animal_motion.dart   idle/walk/eat selection, facing and visual clocks
+    farm_animal_sprites.dart  shared decoded atlases and cached source rectangles
     farm_scenery.dart         original field, well, barn and truck
     farm_effects.dart         bounded transient visual effects
     farm_feedback.dart        owned audio players and optional haptics
@@ -61,10 +64,14 @@ lib/feature/farmstead/
     farm_widgets.dart         clay controls and shared panels
     farm_strings.dart         localization and time formatting
     farm_postcard.dart        menu illustration from the actual game artwork
+    farm_animal_portrait.dart shared artwork in shop and selling panels
     farm_profile_card.dart    saved medals and best times in Profile
 test/farmstead/               engine, recovery and save regression tests
 assets/audio/farmstead/       original synthesized music/effects
+assets/images/farmstead/      six illustrated animal atlases and frame metadata
 assets/icons/farmstead.svg    original Home icon
+docs/previews/farmstead/      animated GIFs and an overview PNG (not bundled)
+tool/farmstead/               exact art prompts and packaging script
 ```
 
 The simulation is plain Dart; it has no Flutter, Flame, storage or wall-clock timers. `tick()` advances gameplay at 1/30-second steps, with the render accumulator capped after frame stalls. Rendering cannot change money or inventory. Commands and simulation steps update Cubit revisions; the UI refreshes at ten updates per second and immediately after actions. Canvas hit testing resolves bears, products and planting without Flame hitbox components.
@@ -90,7 +97,7 @@ A completed run clears the active snapshot and stores medals/unlocks in the same
 
 The user's standing instruction prohibits launching the app or simulator. Static analysis and source/configuration checks are performed; test sources are included for later execution. No runtime test pass, frame-rate measurement, device compatibility claim or twelve-level balance approval is implied.
 
-An earlier `flutter analyze --no-pub lib test` pass reported one unnecessary import, which was removed. The final analyzer request after subsequent refinements was declined, so the final source revision is not claimed to have a clean analyzer result. Translation keys/placeholders, asset paths, source size limits, Xcode configuration parsing and diff whitespace were checked separately.
+The 2026-12-15 animal upgrade was checked with `dart --suppress-analytics analyze lib/feature/farmstead test/farmstead`. Asset checks verify all six sheets, alpha transparency, sixteen populated frames each, eight distinct walk frames, safe crop margins and eight-frame individual GIF previews. The game and simulator were not launched; test sources were analyzed but not executed. Earlier project/configuration checks covered localization keys/placeholders, source size limits, Xcode parsing and diff whitespace.
 
 Before a store release, manually check touch alignment on small phones, large text, background/Back behavior, audio settings, process-kill resume with a truck away, all twelve levels' economy/medal times, and performance on an Android device. Tests can subsequently be run with `flutter test test/farmstead` by an authorized developer.
 

@@ -125,7 +125,8 @@ Every game feature internally follows the `domain/{entities,services}` + `presen
 - **ThemeData** — `lib/core/theme/dark.dart` and `light.dart`: each defines a full Material `TextTheme` (all 15 slots — display/headline/body/label/title × large/medium/small) using the **"Exo"** font family, plus `ThemeData.extensions`.
 - **AppThemeExtension** (`theme_extension.dart`) — a custom `ThemeExtension` with three semantic colors that flip between modes: `whiteToDark`, `darkToWhite`, `whiteToCyan`. Accessed everywhere via `context.themeExtension.whiteToCyan` (see `context_extension.dart`). This is how e.g. the same icon renders white in one mode and cyan in another without `if` statements at every call site.
 - **Current behavior:** `GridWarsGame` (in `grid_wars_game.dart`) sets `themeMode: ThemeMode.dark` unconditionally — the app always renders in dark mode today regardless of the user's saved theme preference in `AppSettingBloc`, even though both `Dark.theme()` and `Light.theme()` exist and the Profile screen has no theme picker exposed yet (only a language picker).
-- **Bottom navigation bar** — not a Material `BottomNavigationBar`; it's a custom "liquid glass" pill built from `BackdropFilter(ImageFilter.blur(...))` + a translucent gradient border, with a glowing cyan pill that slides (via `AnimatedAlign` + `Curves.easeOutBack`) to sit behind whichever tab is active. See `lib/feature/navigation/main_navigation.dart`.
+- **Library chrome** — `AppScreen` uses a navy gradient and `CustomAppBar` with GridArena branding, a raised emblem, a screen title and an offline indicator. `core/widgets/arcade_surface.dart` provides the shared lit face, dark bottom rim and extruded icon badges. `ArcadePressable` adds native focus/keyboard support and a short press-depth animation that respects reduced-motion settings.
+- **Bottom navigation bar** — `ArcadeNavigationBar` is a compact floating glass-and-clay dock in the scaffold's `bottomNavigationBar` slot. Its normal body is 63px (59px face + 4px rim), 70% of the previous 90px. It retains a clipped backdrop blur beneath translucent surfaces; Home, Daily and Profile have cyan, amber and lilac badges with animated selected wells and persistent localized labels. Safe-area padding keeps it above system gestures, and its height grows with text scaling. The tab controller and per-tab navigators remain in `MainNavigation`.
 
 ---
 
@@ -210,10 +211,13 @@ main()
       GridWarsGame       → MultiBlocProvider (BottomNavigationBarCubit, AppSettingBloc, AppConfigBloc)
                           → MaterialApp(home: Splash())
 Splash (feature/init/pages/splash.dart)
- → fires AppConfigBloc's InitializeConfigEvent (remote config / version-check)
- → plays a ~1.7s staged entrance animation (logo pop, orbiting game icons, text, loading dots)
- → after a fixed 2.6s delay, replaces itself with MainNavigation
+ → resolves AppConfigBloc, whose constructor initializes remote config / version-check once
+ → plays a finite 2.6s entrance: original 3D arcade portal, particles, perspective grid, GridArena wordmark
+ → localized tagline and active-game count; reduced motion shows a static composition
+ → after the existing 2.6s interval, fades into MainNavigation using a cancellable timer
 ```
+
+Flutter uses `assets/images/splash_arena.webp` (about 130 KB); Android and iOS show matching static native launch artwork on navy before Flutter's first frame. Splash widgets live in `feature/init/widgets/`. Prompts, packaging, export checksums and native asset details are in `tool/splash/`.
 
 ---
 
@@ -280,10 +284,10 @@ The most complex game — a real-time physics game, not a Bloc-driven turn-based
 
 Replaces what used to be a redundant "all games" grid on the middle tab (`GameScreen`, since removed) with a streak mechanic, in `feature/daily_challenge/`:
 
-- **`domain/entities/daily_challenge_game.dart`** — a fixed list (`dailyChallengeGames`) of the 9 games that have a clear win condition (Nard is excluded — it has no win/lose state). Each entry has a stable `id`, `title`, `description`, `icon`, and route.
-- **`domain/services/daily_challenge_service.dart`** — `todayGame` is computed purely from the date (`day-of-year % 9`, no storage needed — every device shows the same featured game on the same calendar day). `notifyGameCompleted(gameId)` is the single write path, called from each eligible game's win-detection code the moment it fires; it no-ops unless `gameId` matches today's featured game and today hasn't already been credited, then updates the streak (continues if the last completed day was yesterday, otherwise resets to 1), longest streak, total count, and a 14-day history buffer.
-- **`presentation/blocs/daily_challenge_cubit.dart`** + **`presentation/pages/daily_challenge_screen.dart`** — shows today's featured game card with a PLAY button, current/longest/total streak stats, and a 7-day dot strip. Refreshes when the tab is (re)entered and again after returning from the pushed game.
-- A small **streak teaser** on the Home tab (`_StreakTeaser` in `home_screen.dart`) surfaces the current streak and links to this tab, so the mechanic isn't hidden.
+- **`domain/entities/daily_challenge_game.dart`** — the rotation list (`dailyChallengeGames`) contains 15 game entries. Nard is excluded because it has no win/lose state. Each entry has a stable `id`, title, description, icon and route.
+- **`domain/services/daily_challenge_service.dart`** — `todayGame` is computed from `day-of-year % dailyChallengeGames.length`. `notifyGameCompleted(gameId)` credits only today's featured game and only once per calendar day, updating the current/longest streak, total completions and 14-day history. Storage keys and completion rules are unchanged by the visual refresh.
+- **`presentation/pages/daily_challenge_screen.dart`** — a raised hero displays the featured game's original 3D WebP illustration on a pedestal, its localized goal, completion badge and play/replay button. Separate widgets render three sculpted stat tiles and a dated 7-day completion strip. State refreshes on tab entry, app resume and return from the featured game. Daily UI copy and goals are translated in `en.json`, `uz.json` and `ru.json` under `daily`.
+- **`presentation/widgets/daily_challenge_teaser.dart`** — the Home card reuses the same game artwork, showing today's status and the current streak, and opens the Daily tab. Home re-reads the card after returning from a game.
 
 ---
 
@@ -291,7 +295,7 @@ Replaces what used to be a redundant "all games" grid on the middle tab (`GameSc
 
 `feature/game_stats/` is a small, UI-free service layer (`GameStatsService` + `GameStatDefinition`/`GameStatSnapshot`, see §6) that every game — all 10, including Nard — reports into on each meaningful completion. The Profile screen (`feature/profile/presentation/`) renders it via two widgets:
 
-- **`daily_challenge_summary_card.dart`** — condensed streak/longest/total numbers (a read-only summary; the interactive view lives on the Daily Challenge tab).
+- **`daily_challenge_summary_card.dart`** — reuses the raised streak/longest/total stat tiles; its heading opens the Daily Challenge tab.
 - **`game_history_card.dart`** — one row per game: icon, title, a "last played today/yesterday/N days ago" line, a play/win count (label varies per game — "Wins", "Completed", "Solved", "Games Played", "Rolls"), and where meaningful, a best-value line ("Fewest Moves", "Fewest Mistakes", "Best Score", "Best Correct Answers").
 
 Both are wrapped in a `BlocBuilder<BottomNavigationBarCubit, ...>` specifically so switching to the Profile tab re-reads storage and shows fresh numbers — **that wrapping must never be `const`** (a `const Column` there previously froze the displayed stats permanently after the first render, since Flutter skips rebuilding a subtree when the exact same canonicalized widget instance is handed back — see §12).

@@ -25,6 +25,26 @@ enum HomeScreenApps {
   final int rating;
   final bool isActive;
 
+  /// Full-color library art; small SVGs remain for monochrome interface symbols.
+  String get artwork => switch (this) {
+    farmstead => 'assets/images/game_cards/farmstead.webp',
+    mario2D => 'assets/images/game_cards/mario2D.webp',
+    ticTacToe => 'assets/images/game_cards/ticTacToe.webp',
+    fifteenPuzzle => 'assets/images/game_cards/fifteenPuzzle.webp',
+    chess => 'assets/images/game_cards/chess.webp',
+    sudoku => 'assets/images/game_cards/sudoku.webp',
+    math => 'assets/images/game_cards/math.webp',
+    nard => 'assets/images/game_cards/nard.webp',
+    wordSearch => 'assets/images/game_cards/wordSearch.webp',
+    game2048 => 'assets/images/game_cards/game2048.webp',
+    minesweeper => 'assets/images/game_cards/minesweeper.webp',
+    oceanSweep => 'assets/images/game_cards/oceanSweep.webp',
+    snake => 'assets/images/game_cards/snake.webp',
+    hangman => 'assets/images/game_cards/hangman.webp',
+    tetris => 'assets/images/game_cards/tetris.webp',
+    bubbleShooter => 'assets/images/game_cards/bubbleShooter.webp',
+  };
+
   bool get isMario2D => this == HomeScreenApps.mario2D;
 
   bool get isTicTacToe => this == HomeScreenApps.ticTacToe;

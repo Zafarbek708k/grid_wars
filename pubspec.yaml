@@ -84,6 +84,8 @@ flutter:
     - assets/fonts/
     - assets/translations/
     - assets/audio/farmstead/
+    - assets/images/farmstead/
+    - assets/images/game_cards/
 
   fonts:
     - family: Exo
