@@ -21,6 +21,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   static final List<(HomeScreenApps item, String route)> _activeGames = [
+    (HomeScreenApps.farmstead, AppRouter.farmstead),
     (HomeScreenApps.mario2D, AppRouter.platformer),
     (HomeScreenApps.ticTacToe, AppRouter.xAndO),
     (HomeScreenApps.game2048, AppRouter.game2048),

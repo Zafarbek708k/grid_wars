@@ -1,3 +1,4 @@
+import 'package:grid_wars/feature/farmstead/presentation/farm_profile_card.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -61,6 +62,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     DailyChallengeSummaryCard(),
                     GameHistoryCard(),
+                    FarmProfileCard(
+                      onReturned: () {
+                        if (mounted) setState(() {});
+                      },
+                    ),
                   ],
                 ),
               ),

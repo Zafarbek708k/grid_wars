@@ -35,7 +35,7 @@ class _XAndOState extends State<XAndO> {
         backgroundColor: AppColors.white.withValues(alpha: 0.1),
         automaticallyImplyLeading: true,
         title: Text(
-          'Game Hub',
+          LocaleKeys.appName.tr(),
           style: context.textTheme.bodyLarge?.copyWith(color: context.themeExtension.whiteToCyan, fontWeight: FontWeight.w900),
         ),
         leading: ClayIconButton(

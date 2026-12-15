@@ -24,6 +24,7 @@ class DailyChallengeGame {
 /// Games with no clear win condition (Nard is a dice-count companion, not a
 /// win/lose game) are excluded from the rotation.
 const List<DailyChallengeGame> dailyChallengeGames = [
+  DailyChallengeGame(id: 'farmstead', title: 'Farmstead', description: 'Complete a farm level', icon: AppIcons.farmstead, route: AppRouter.farmstead),
   DailyChallengeGame(
     id: 'ticTacToe',
     title: 'Tic Tac Toe',

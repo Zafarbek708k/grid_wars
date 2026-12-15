@@ -7,6 +7,7 @@ import 'package:grid_wars/core/enums/home_screen_apps.dart';
 /// Home grid tile, its reset button, and its win/lose dialog buttons — so
 /// each game reads as a consistent, distinct "clay" color throughout.
 const Map<HomeScreenApps, Color> gameAccentColors = {
+  HomeScreenApps.farmstead: Color(0xFF43846C),
   HomeScreenApps.mario2D: AppColors.orange,
   HomeScreenApps.ticTacToe: AppColors.blue,
   HomeScreenApps.math: AppColors.green,

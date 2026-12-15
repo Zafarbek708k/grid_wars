@@ -83,6 +83,7 @@ flutter:
     - assets/icons/
     - assets/fonts/
     - assets/translations/
+    - assets/audio/farmstead/
 
   fonts:
     - family: Exo

@@ -1,4 +1,5 @@
 abstract class AppIcons {
+  static const String farmstead = 'assets/icons/farmstead.svg';
   static const String success = '';
   static const String warning = '';
   static const String error = '';

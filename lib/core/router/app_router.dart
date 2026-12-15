@@ -1,3 +1,4 @@
+import 'package:grid_wars/feature/farmstead/presentation/farmstead_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -31,6 +32,7 @@ import 'package:grid_wars/feature/x_and_o/presentation/pages/x_and_o.dart';
 import 'package:grid_wars/feature/platformer/presentation/pages/platformer_home_screen.dart';
 
 class AppRouter {
+  static const String farmstead = '/farmstead';
   static const String xAndO = '/x_and_o';
   static const String mental = '/mental';
   static const String platformer = '/platformer';
@@ -49,6 +51,7 @@ class AppRouter {
 
   static Route<Object?> onGenerateRoute(RouteSettings setting) {
     return switch (setting.name) {
+      farmstead => MaterialPageRoute(builder: (_) => const FarmsteadPage(), settings: setting),
       xAndO => MaterialPageRoute(
         builder: (context) => BlocProvider(
           create: (context) {

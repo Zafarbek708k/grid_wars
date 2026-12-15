@@ -23,7 +23,7 @@ class PlatformerHomeScreen extends StatelessWidget {
         child: SafeArea(
           child: Stack(
             children: [
-              // Back Button to Game Hub
+              // Back Button to GridArena
               Positioned(
                 top: 12,
                 left: 16,

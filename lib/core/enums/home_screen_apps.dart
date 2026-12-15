@@ -1,6 +1,7 @@
 import 'package:grid_wars/core/constants/app_icons.dart';
 
 enum HomeScreenApps {
+  farmstead(icon: AppIcons.farmstead, name: "Farmstead", rating: 5, isActive: true),
   mario2D(icon: AppIcons.game, name: "Super Platformer", rating: 5, isActive: true),
   ticTacToe(icon: AppIcons.ticTac, name: "Tic Tac Toe", rating: 5, isActive: true),
   fifteenPuzzle(icon: AppIcons.game, name: "15 Puzzle", rating: 4, isActive: true),
