@@ -10,6 +10,7 @@ import 'package:grid_wars/feature/platformer/presentation/widgets/game_overlays.
 import 'package:grid_wars/feature/platformer/presentation/widgets/platform_widget.dart';
 import 'package:grid_wars/feature/platformer/presentation/widgets/player_widget.dart';
 import 'package:grid_wars/feature/platformer/presentation/widgets/power_up_widget.dart';
+import 'package:grid_wars/feature/platformer/presentation/widgets/turtle_widget.dart';
 
 class PlatformerGamePage extends StatefulWidget {
   const PlatformerGamePage({super.key});
@@ -18,7 +19,8 @@ class PlatformerGamePage extends StatefulWidget {
   State<PlatformerGamePage> createState() => _PlatformerGamePageState();
 }
 
-class _PlatformerGamePageState extends State<PlatformerGamePage> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+class _PlatformerGamePageState extends State<PlatformerGamePage>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final GameController _controller;
   final FocusNode _focusNode = FocusNode();
 
@@ -28,7 +30,10 @@ class _PlatformerGamePageState extends State<PlatformerGamePage> with SingleTick
     WidgetsBinding.instance.addObserver(this);
 
     // Lock to landscape mode
-    SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
 
     _controller = GameController(vsync: this);
     _controller.startGame();
@@ -41,7 +46,8 @@ class _PlatformerGamePageState extends State<PlatformerGamePage> with SingleTick
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
       _controller.pauseGame();
     }
   }
@@ -64,11 +70,13 @@ class _PlatformerGamePageState extends State<PlatformerGamePage> with SingleTick
 
   KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
     if (event is KeyDownEvent) {
-      if (event.logicalKey == LogicalKeyboardKey.arrowLeft || event.logicalKey == LogicalKeyboardKey.keyA) {
+      if (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
+          event.logicalKey == LogicalKeyboardKey.keyA) {
         _controller.onLeftDown();
         return KeyEventResult.handled;
       }
-      if (event.logicalKey == LogicalKeyboardKey.arrowRight || event.logicalKey == LogicalKeyboardKey.keyD) {
+      if (event.logicalKey == LogicalKeyboardKey.arrowRight ||
+          event.logicalKey == LogicalKeyboardKey.keyD) {
         _controller.onRightDown();
         return KeyEventResult.handled;
       }
@@ -87,11 +95,13 @@ class _PlatformerGamePageState extends State<PlatformerGamePage> with SingleTick
         return KeyEventResult.handled;
       }
     } else if (event is KeyUpEvent) {
-      if (event.logicalKey == LogicalKeyboardKey.arrowLeft || event.logicalKey == LogicalKeyboardKey.keyA) {
+      if (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
+          event.logicalKey == LogicalKeyboardKey.keyA) {
         _controller.onLeftUp();
         return KeyEventResult.handled;
       }
-      if (event.logicalKey == LogicalKeyboardKey.arrowRight || event.logicalKey == LogicalKeyboardKey.keyD) {
+      if (event.logicalKey == LogicalKeyboardKey.arrowRight ||
+          event.logicalKey == LogicalKeyboardKey.keyD) {
         _controller.onRightUp();
         return KeyEventResult.handled;
       }
@@ -121,7 +131,8 @@ class _PlatformerGamePageState extends State<PlatformerGamePage> with SingleTick
                     _controller.updateViewportWidth(viewportWidth);
 
                     // Dynamic scale to fit virtualWorldHeight
-                    final double scaleY = viewportHeight / GameConfig.virtualWorldHeight;
+                    final double scaleY =
+                        viewportHeight / GameConfig.virtualWorldHeight;
 
                     return AnimatedBuilder(
                       animation: _controller,
@@ -133,7 +144,11 @@ class _PlatformerGamePageState extends State<PlatformerGamePage> with SingleTick
                             children: [
                               // 1. Sky & Parallax background
                               Positioned.fill(
-                                child: GameBackground(cameraX: cameraX, worldHeight: GameConfig.virtualWorldHeight),
+                                child: GameBackground(
+                                  cameraX: cameraX,
+                                  worldHeight: GameConfig.virtualWorldHeight,
+                                  animationTime: _controller.animationTime,
+                                ),
                               ),
 
                               // 2. World Elements (Scaled & Camera-offset)
@@ -146,60 +161,120 @@ class _PlatformerGamePageState extends State<PlatformerGamePage> with SingleTick
                                   child: Stack(
                                     clipBehavior: Clip.none,
                                     children: [
-                                    // Platforms & Ground
-                                    ..._controller.level.platforms.map((platform) {
-                                      final double screenX = platform.x - cameraX;
-                                      // Render culling
-                                      if (screenX + platform.width < -100 || screenX > (viewportWidth / scaleY) + 100) {
-                                        return const SizedBox.shrink();
-                                      }
+                                      // Platforms & Ground
+                                      ..._controller.level.platforms.map((
+                                        platform,
+                                      ) {
+                                        final double screenX =
+                                            platform.x - cameraX;
+                                        // Render culling
+                                        if (screenX + platform.width < -100 ||
+                                            screenX >
+                                                (viewportWidth / scaleY) +
+                                                    100) {
+                                          return const SizedBox.shrink();
+                                        }
 
-                                      return Positioned(
-                                        left: screenX,
-                                        top: platform.y,
-                                        child: PlatformWidget(platform: platform),
-                                      );
-                                    }),
+                                        return Positioned(
+                                          left: screenX,
+                                          top: platform.y,
+                                          child: PlatformWidget(
+                                            platform: platform,
+                                          ),
+                                        );
+                                      }),
 
-                                    // Coins
-                                    ..._controller.level.coins.where((coin) => !coin.collected).map((coin) {
-                                      final double screenX = coin.x - cameraX;
-                                      if (screenX + coin.width < -100 || screenX > (viewportWidth / scaleY) + 100) {
-                                        return const SizedBox.shrink();
-                                      }
-                                      return Positioned(
-                                        left: screenX,
-                                        top: coin.y,
-                                        child: CoinWidget(coin: coin),
-                                      );
-                                    }),
+                                      // Coins
+                                      ..._controller.level.coins
+                                          .where((coin) => !coin.collected)
+                                          .map((coin) {
+                                            final double screenX =
+                                                coin.x - cameraX;
+                                            if (screenX + coin.width < -100 ||
+                                                screenX >
+                                                    (viewportWidth / scaleY) +
+                                                        100) {
+                                              return const SizedBox.shrink();
+                                            }
+                                            return Positioned(
+                                              left: screenX,
+                                              top: coin.y,
+                                              child: CoinWidget(
+                                                coin: coin,
+                                                animationTime:
+                                                    _controller.animationTime,
+                                              ),
+                                            );
+                                          }),
 
-                                    // Power-ups popped out of question blocks
-                                    ..._controller.activePowerUps.map((powerUp) {
-                                      final double screenX = powerUp.x - cameraX;
-                                      return Positioned(
-                                        left: screenX,
-                                        top: powerUp.y,
-                                        child: PowerUpWidget(powerUp: powerUp),
-                                      );
-                                    }),
+                                      // Power-ups popped out of question blocks
+                                      ..._controller.activePowerUps.map((
+                                        powerUp,
+                                      ) {
+                                        final double screenX =
+                                            powerUp.x - cameraX;
+                                        return Positioned(
+                                          left: screenX,
+                                          top: powerUp.y,
+                                          child: PowerUpWidget(
+                                            powerUp: powerUp,
+                                            animationTime:
+                                                _controller.animationTime,
+                                          ),
+                                        );
+                                      }),
 
-                                    // Finish Flag
-                                    Positioned(
-                                      left: _controller.level.finishPoint.x - cameraX,
-                                      top: _controller.level.finishPoint.y,
-                                      child: FinishFlagWidget(
-                                        width: _controller.level.finishPoint.width,
-                                        height: _controller.level.finishPoint.height,
+                                      // Patrol enemies
+                                      ..._controller.level.turtles
+                                          .where((turtle) => !turtle.defeated)
+                                          .map((turtle) {
+                                            final double screenX =
+                                                turtle.x - cameraX;
+                                            if (screenX + turtle.width < -100 ||
+                                                screenX >
+                                                    (viewportWidth / scaleY) +
+                                                        100) {
+                                              return const SizedBox.shrink();
+                                            }
+                                            return Positioned(
+                                              left: screenX,
+                                              top: turtle.y,
+                                              child: TurtleWidget(
+                                                turtle: turtle,
+                                                animationTime:
+                                                    _controller.animationTime,
+                                              ),
+                                            );
+                                          }),
+
+                                      // Finish Flag
+                                      Positioned(
+                                        left:
+                                            _controller.level.finishPoint.x -
+                                            cameraX,
+                                        top: _controller.level.finishPoint.y,
+                                        child: FinishFlagWidget(
+                                          width: _controller
+                                              .level
+                                              .finishPoint
+                                              .width,
+                                          height: _controller
+                                              .level
+                                              .finishPoint
+                                              .height,
+                                        ),
                                       ),
-                                    ),
 
-                                    // Player
-                                    Positioned(
-                                      left: _controller.player.x - cameraX,
-                                      top: _controller.player.y,
-                                      child: PlayerWidget(player: _controller.player),
-                                    ),
+                                      // Player
+                                      Positioned(
+                                        left: _controller.player.x - cameraX,
+                                        top: _controller.player.y,
+                                        child: PlayerWidget(
+                                          player: _controller.player,
+                                          animationTime:
+                                              _controller.animationTime,
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -239,7 +314,8 @@ class _PlatformerGamePageState extends State<PlatformerGamePage> with SingleTick
                                   ),
                                 ),
 
-                              if (_controller.status == GameStatus.levelComplete)
+                              if (_controller.status ==
+                                  GameStatus.levelComplete)
                                 Positioned.fill(
                                   child: LevelCompleteOverlay(
                                     score: _controller.player.score,

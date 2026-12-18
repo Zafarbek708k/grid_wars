@@ -2,15 +2,20 @@ import 'dart:convert';
 import '../../../core/service/storage_service.dart';
 import '../domain/farm_engine.dart';
 
-/// Small versioned snapshots, queued by the session. No frame history stored.
+/// All sessions share a write queue so reopening cannot race an exiting page.
 class FarmSaveRepository {
   static const primary = 'farmstead.save.v1';
   static const backup = 'farmstead.save.backup.v1';
   bool futureVersion = false;
+  static Future<void> _pendingWrites = Future.value();
+  static int _pendingCount = 0;
+  bool get hasPendingWrites => _pendingCount > 0;
+  Future<void> waitForWrites() => _pendingWrites;
 
   Map<String, dynamic> _decode(String raw) {
     final j = Map<String, dynamic>.from(jsonDecode(raw) as Map);
-    if (j['schemaVersion'] is int && (j['schemaVersion'] as int) > 1) {
+    if ((j['schemaVersion'] is int && (j['schemaVersion'] as int) > 1) ||
+        (j['contentVersion'] is int && (j['contentVersion'] as int) > 1)) {
       futureVersion = true;
       throw const FormatException('Future save');
     }
@@ -49,9 +54,9 @@ class FarmSaveRepository {
 
   Map<String, dynamic>? load() {
     for (final key in [primary, backup]) {
-      final raw = StorageRepository.getString(key);
-      if (raw.isEmpty) continue;
       try {
+        final raw = StorageRepository.getString(key);
+        if (raw.isEmpty) continue;
         return _decode(raw);
       } catch (_) {
         if (futureVersion) return null;
@@ -60,19 +65,41 @@ class FarmSaveRepository {
     return null;
   }
 
-  Future<void> save(Map<String, dynamic> data) async {
+  Future<void> save(Map<String, dynamic> data) {
+    // Encode immediately, before the caller can mutate its live game state.
+    final String encoded;
+    try {
+      encoded = jsonEncode(data);
+    } catch (error, stack) {
+      return Future.error(error, stack);
+    }
+    _pendingCount++;
+    final write = _pendingWrites.then((_) => _write(encoded));
+    // A failed write is reported to its caller without breaking later saves.
+    _pendingWrites = write.then<void>(
+      (_) {
+        _pendingCount--;
+      },
+      onError: (Object error, StackTrace stack) {
+        _pendingCount--;
+      },
+    );
+    return write;
+  }
+
+  Future<void> _write(String encoded) async {
     if (futureVersion) throw StateError('Newer save version');
-    final encoded = jsonEncode(data);
     _decode(encoded); // Validate new data before touching either saved copy.
-    final raw = StorageRepository.getString(primary);
+    String raw = '';
     var validOld = false;
-    if (raw.isNotEmpty) {
-      try {
+    try {
+      raw = StorageRepository.getString(primary);
+      if (raw.isNotEmpty) {
         _decode(raw);
         validOld = true;
-      } catch (_) {
-        if (futureVersion) rethrow;
       }
+    } catch (_) {
+      if (futureVersion) rethrow;
     }
     if (validOld && await StorageRepository.putString(backup, raw) != true) throw StateError('Backup failed');
     if (await StorageRepository.putString(primary, encoded) != true) throw StateError('Save failed');

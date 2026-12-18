@@ -3,6 +3,7 @@ import 'dart:ui';
 import '../domain/farm_types.dart';
 import 'farm_animal_motion.dart';
 import 'farm_animal_sprites.dart';
+import 'farm_cage_art.dart';
 
 /// Shared product art, cached animal sprites and gameplay indicators.
 class FarmArt {
@@ -50,6 +51,7 @@ class FarmArt {
     c.translate(at?.dx ?? a.position.x, at?.dy ?? a.position.y);
     final shadow = a.kind == AnimalKind.cow || a.kind == AnimalKind.bear ? 27.0 : 20.0;
     oval(c, Rect.fromLTWH(-shadow, 13, shadow * 2, 10), const Color(0x250b3421));
+    if (a.caged) FarmCageArt.draw(c, back: true);
     final hasSprite = FarmAnimalSprites.instance.draw(c, a.kind, pose: pose, reduceMotion: reduceMotion);
     if (!hasSprite) _fallbackAnimal(c, a, time);
     _animalIndicators(c, a, time);
@@ -125,18 +127,7 @@ class FarmArt {
   }
 
   static void _animalIndicators(Canvas c, FarmAnimal a, double time) {
-    if (a.caged) {
-      oval(c, const Rect.fromLTWH(-31, 15, 62, 18), const Color(0xff748880));
-      for (var i = 0; i < 6; i++) {
-        final x = -30.0 + i * 12;
-        line(c, Offset(x, -52), Offset(x, 24), const Color(0xffcbd5d2), 3);
-        line(c, Offset(x - 1, -51), Offset(x - 1, 21), const Color(0x88ffffff), 1);
-      }
-      line(c, const Offset(-30, -52), const Offset(30, -52), const Color(0xffeff4ec), 4);
-      line(c, const Offset(-30, 24), const Offset(30, 24), const Color(0xffb6c5bc), 4);
-      circle(c, 3, 2, 5, const Color(0xffebbd57));
-      line(c, const Offset(3, 1), const Offset(3, 4), const Color(0xff6f5834), 1.5);
-    }
+    if (a.caged) FarmCageArt.draw(c);
     if (a.producer) {
       final hungry = a.hunger < 25;
       if (hungry) {

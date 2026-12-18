@@ -44,7 +44,10 @@ class PlatformerHomeScreen extends StatelessWidget {
                     children: [
                       // Badge
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.amber.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(20),
@@ -53,7 +56,11 @@ class PlatformerHomeScreen extends StatelessWidget {
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.sports_esports, color: Colors.amber, size: 18),
+                            Icon(
+                              Icons.sports_esports,
+                              color: Colors.amber,
+                              size: 18,
+                            ),
                             SizedBox(width: 8),
                             Text(
                               'CLASSIC 2D ARCADE',
@@ -79,7 +86,13 @@ class PlatformerHomeScreen extends StatelessWidget {
                           fontWeight: FontWeight.w900,
                           letterSpacing: 3.0,
                           color: Colors.white,
-                          shadows: [BoxShadow(color: Colors.cyanAccent.withValues(alpha: 0.8), blurRadius: 20, spreadRadius: 4)],
+                          shadows: [
+                            BoxShadow(
+                              color: Colors.cyanAccent.withValues(alpha: 0.8),
+                              blurRadius: 20,
+                              spreadRadius: 4,
+                            ),
+                          ],
                         ),
                       ),
 
@@ -87,7 +100,12 @@ class PlatformerHomeScreen extends StatelessWidget {
 
                       const Text(
                         'JUMP • RUN • REACH THE FLAG',
-                        style: TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 2.0),
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 2.0,
+                        ),
                       ),
 
                       const SizedBox(height: 28),
@@ -98,12 +116,23 @@ class PlatformerHomeScreen extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.08),
                           shape: BoxShape.circle,
-                          border: Border.all(color: Colors.cyanAccent, width: 2.5),
+                          border: Border.all(
+                            color: Colors.cyanAccent,
+                            width: 2.5,
+                          ),
                           boxShadow: [
-                            BoxShadow(color: Colors.cyanAccent.withValues(alpha: 0.4), blurRadius: 25, spreadRadius: 5),
+                            BoxShadow(
+                              color: Colors.cyanAccent.withValues(alpha: 0.4),
+                              blurRadius: 25,
+                              spreadRadius: 5,
+                            ),
                           ],
                         ),
-                        child: const Icon(Icons.directions_run_rounded, color: Colors.cyanAccent, size: 64),
+                        child: const Icon(
+                          Icons.directions_run_rounded,
+                          color: Colors.cyanAccent,
+                          size: 64,
+                        ),
                       ),
 
                       const SizedBox(height: 36),
@@ -118,7 +147,11 @@ class PlatformerHomeScreen extends StatelessWidget {
                           label: 'PLAY NOW',
                           color: gameAccentColor(HomeScreenApps.mario2D),
                           onTap: () {
-                            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlatformerGamePage()));
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const PlatformerGamePage(),
+                              ),
+                            );
                           },
                         ),
                       ),
@@ -127,8 +160,14 @@ class PlatformerHomeScreen extends StatelessWidget {
 
                       // Controls Tip
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(10)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black26,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                         child: const Text(
                           'Controls: On-screen buttons or Keyboard (Arrow keys + Space)',
                           style: TextStyle(color: Colors.white54, fontSize: 11),

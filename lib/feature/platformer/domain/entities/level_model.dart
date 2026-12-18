@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:grid_wars/feature/platformer/config/game_config.dart';
 import 'package:grid_wars/feature/platformer/domain/entities/coin_model.dart';
 import 'package:grid_wars/feature/platformer/domain/entities/platform_model.dart';
+import 'package:grid_wars/feature/platformer/domain/entities/turtle_model.dart';
 
 class FinishPoint {
   final double x;
@@ -28,6 +29,7 @@ class LevelModel {
   final FinishPoint finishPoint;
   final List<PlatformModel> platforms;
   final List<CoinModel> coins;
+  final List<TurtleModel> turtles;
 
   LevelModel({
     required this.id,
@@ -38,5 +40,6 @@ class LevelModel {
     required this.finishPoint,
     required this.platforms,
     this.coins = const [],
+    this.turtles = const [],
   });
 }

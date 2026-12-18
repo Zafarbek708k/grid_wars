@@ -46,11 +46,8 @@ class PlatformWidget extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: List.generate(
           (platform.width ~/ 60).clamp(1, 40),
-          (index) => const Icon(
-            Icons.grass,
-            color: Color(0xFF007500),
-            size: 16,
-          ),
+          (index) =>
+              const Icon(Icons.grass, color: Color(0xFF007500), size: 16),
         ),
       ),
     );
@@ -90,11 +87,7 @@ class PlatformWidget extends StatelessWidget {
         borderRadius: BorderRadius.circular(4),
         border: Border.all(color: const Color(0xFF5A1E02), width: 2.0),
         boxShadow: const [
-          BoxShadow(
-            color: Colors.black45,
-            blurRadius: 4,
-            offset: Offset(0, 2),
-          ),
+          BoxShadow(color: Colors.black45, blurRadius: 4, offset: Offset(0, 2)),
         ],
       ),
       child: const Center(
@@ -109,13 +102,19 @@ class PlatformWidget extends StatelessWidget {
       width: platform.width,
       height: platform.height,
       decoration: BoxDecoration(
-        color: isUsed ? GameConfig.usedBlockColor : GameConfig.questionBlockColor,
+        color: isUsed
+            ? GameConfig.usedBlockColor
+            : GameConfig.questionBlockColor,
         borderRadius: BorderRadius.circular(4),
         border: Border.all(color: const Color(0xFF8B5A00), width: 2.0),
         boxShadow: isUsed
             ? null
             : const [
-                BoxShadow(color: Colors.black45, blurRadius: 4, offset: Offset(0, 2)),
+                BoxShadow(
+                  color: Colors.black45,
+                  blurRadius: 4,
+                  offset: Offset(0, 2),
+                ),
               ],
       ),
       child: Center(

@@ -102,3 +102,40 @@ The 2026-12-15 animal upgrade was checked with `dart --suppress-analytics analyz
 Before a store release, manually check touch alignment on small phones, large text, background/Back behavior, audio settings, process-kill resume with a truck away, all twelve levels' economy/medal times, and performance on an Android device. Tests can subsequently be run with `flutter test test/farmstead` by an authorized developer.
 
 All farm assets are listed in [asset credits](../assets/CREDITS.md).
+# Building and shop refresh — December 16, 2026
+
+- Original code-drawn scenery now includes shaded stonework, timber roof and crank on the well, barn siding and silo, and a detailed truck with cargo bed, windscreen and wheels. All three upgrade tiers have distinct appearances. Upgrade sheets preview the current and next appearance.
+- The well's own label shows water/capacity and a three-second refill countdown. Tapping the well or its label invokes the existing refill transaction (20 coins). At two water units or fewer, a warning appears by the well and in the toolbar. The redundant bottom water button was removed.
+- Bucket travel, crank rotation, water stream and droplets follow the existing refill timer and pause with gameplay. Reduced-motion mode suppresses the decorative crank and droplet movement.
+- Warehouse labels show stored + reserved / total capacity. Truck labels show actual dispatched cargo / capacity and remaining trip seconds. The market sheet has capacity bars for inventory and the selected cargo, and disables empty/over-capacity dispatch.
+- Bear cages have a rear frame, perspective roof and floor, metal bars and a latch around the animal.
+- Animal purchase cards show portraits, roles, owned quantities, price, unlock level and missing coins. Purchase availability reflects the engine's limits.
+- New UI copy is translated into English, Uzbek and Russian. No external graphics packages or raster downloads were added for this refresh.
+- Validation is static only. App, builds and runtime tests were not launched under the owner's instruction. A cargo-volume save/return regression test was added for future execution. Device rendering and animation smoothness still require the owner's visual check.
+- Follow-up source review covered all three building tiers, capacity indices, gradient stops, upgrade previews and in-flight upgrades. Truck manifests now retain the departure duration so upgrading an away truck cannot make its animation move backwards. Older manifests are accepted with a bounded duration fallback.
+- Upgrade controls now appear on each building only when the next tier is affordable; the bottom toolbar has no upgrade button. Each icon opens only its building's preview and purchase panel. Both the icon and purchase button use the same affordability check, and the engine revalidates the transaction.
+- Grass now grows as staggered, tapered blades rooted in moist soil, with watering droplets, gentle wind, fewer blades after grazing, and gradual drying before expiry. Rendering uses deterministic variation and reusable paint/path objects; it does not change food quantities or gameplay timing. Pause and reduced-motion behavior are preserved.
+
+## Truck loading and sale feedback — December 16, 2026
+
+- The market now has a shared truck preview, item quantities, remaining capacity and expected proceeds. Product cards support single-unit loading/unloading and a capacity-limited Max action. Fill adds available products in enum order, preserving selected animals; it does not optimize the sale value. Unload clears the draft without changing inventory.
+- Animal selection excludes busy helpers and respects cargo capacity. Selling animals still requires confirmation. Dispatch is guarded against repeated taps and the engine revalidates inventory, animals and capacity before removing anything.
+- Away trucks show the immutable dispatched manifest instead of editable loading controls. The panel explicitly explains that closing it resumes the paused trip.
+- Cargo artwork represents every loaded type with a small number of packages/animal portraits in the bed; exact counts remain in the panel. The truck briefly waits with its load before departing and returns empty. Capacity and trip duration still follow the selected upgrade tier.
+- The existing sale event drives gold coin particles, an exact +revenue badge and an animated HUD balance. Payment stays in the engine and occurs once on return; visual effects cannot credit money. A sale that completes a level gets a short celebration before the result panel appears. Effects pause in the background and respect reduced-motion settings; cached text painters are disposed on expiry/reset.
+- Validation: `dart --suppress-analytics analyze lib test` reported no issues. No app, build, emulator or runtime tests were executed. Small-screen layout, on-device animation smoothness, interrupted-trip recovery and completion timing still need a manual device check when authorized.
+
+## Small-screen layout review — December 16, 2026
+
+- Farm buttons opt into multiline labels in the shared clay button; other consumers keep the existing default. Panels reduce their padding on narrow phones and retain vertical scrolling. Sale/restart confirmation dialogs allow their text to scroll.
+- HUD counters wrap into fewer columns as width decreases or text grows. Goal/capacity values move below labels on narrow layouts, while product prices sit below product names. Animal shop portraits and descriptions stack when a side-by-side arrangement would be cramped.
+- The HUD and toolbar have independent scroll areas capped at 34% and 26% of available height, leaving at least 40% for the gameplay canvas. Toolbar names wrap instead of being truncated.
+- The level menu chooses one to three columns from its actual available width and scaled font size; tile heights grow with text scaling. Level briefing sheets respect the top safe area.
+- These are source-level layout fixes, checked with static analysis only. Neither rendering tests nor the application were run, so actual overflow-free rendering at 320/360 logical pixels and large accessibility font sizes still needs an authorized visual/device check.
+
+## Persistence source review — December 17, 2026
+
+- Repository writes now share one queue across farm sessions. Reopening waits for already-enqueued writes before loading; initialization temporarily disables state-changing controls. Closing registers its final snapshot before yielding, prevents further commands, and waits for its write to settle.
+- Truck return/payment and well refill completion now request immediate snapshots. Level completion updates medals/unlocks before the final snapshot, avoiding an intervening autosave without completion progress.
+- Restore continues to preserve upgrade tiers, cargo quantities/animals/revenue, departure duration and remaining timers, and resumes paused without simulating time spent outside the app. Impossible cargo/timer combinations and non-integer truck revenue are rejected; future content versions are protected from overwrite, and invalid primary storage types can fall back to the backup.
+- Validation was source inspection and `dart --suppress-analytics analyze lib test` only; no runtime persistence tests or device relaunch checks were executed. SharedPreferences is still best-effort storage: abrupt process termination before a write reaches disk can lose the latest changes. Unsent selections in the loading sheet remain a temporary draft; dispatched cargo is persisted.

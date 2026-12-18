@@ -93,7 +93,13 @@ class GameHud extends StatelessWidget {
             const SizedBox(width: 12),
 
             // PAUSE BUTTON
-            ClayIconButton(icon: Icons.pause_rounded, onTap: onPause, color: Colors.blueGrey, size: 34, iconSize: 18),
+            ClayIconButton(
+              icon: Icons.pause_rounded,
+              onTap: onPause,
+              color: Colors.blueGrey,
+              size: 34,
+              iconSize: 18,
+            ),
           ],
         ),
       ),

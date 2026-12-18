@@ -4,7 +4,8 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import '../domain/farm_types.dart';
-import '../domain/farm_balance.dart';
+import 'farm_buildings.dart';
+import 'farm_building_status.dart';
 import '../presentation/farm_cubit.dart';
 import 'farm_art.dart';
 import 'farm_scenery.dart';
@@ -12,8 +13,10 @@ import 'farm_feedback.dart';
 import 'farm_effects.dart';
 import 'farm_animal_motion.dart';
 import 'farm_animal_sprites.dart';
+import 'farm_grass_art.dart';
+import 'farm_building_upgrades.dart';
 
-enum FarmBuilding { well, warehouse, truck }
+enum FarmBuilding { well, warehouse, truck, upgradeWell, upgradeWarehouse, upgradeTruck }
 
 class FarmGame extends FlameGame {
   FarmGame(this.cubit);
@@ -21,6 +24,8 @@ class FarmGame extends FlameGame {
   final feedback = FarmFeedback();
   final effects = FarmEffects();
   final motion = FarmAnimalMotion();
+  final buildingStatus = FarmBuildingStatus();
+  final grassArt = FarmGrassArt();
   bool reduceMotion = false;
   double _accumulator = 0, visualTime = 0;
   String? _run;
@@ -47,6 +52,10 @@ class FarmGame extends FlameGame {
     }
     if (cubit.engine?.playing == true && !cubit.inMenu) {
       visualTime += dt.clamp(0, 0.15);
+    }
+    if (!cubit.inMenu &&
+        !cubit.backgrounded &&
+        (cubit.engine?.playing == true || cubit.engine?.status == FarmStatus.completed)) {
       effects.update(dt.clamp(0, 0.15));
     }
     _accumulator += dt.clamp(0, 0.15);
@@ -65,6 +74,7 @@ class FarmGame extends FlameGame {
     final e = cubit.engine;
     if (e != null && e.events.isNotEmpty) {
       for (final event in e.events) {
+        if (event.key == 'sale') cubit.celebrateSale();
         effects.add(event, reduceMotion: reduceMotion);
         feedback.effect(event.key, sound: cubit.sound, vibration: cubit.vibration);
       }
@@ -85,7 +95,11 @@ class FarmGame extends FlameGame {
     final local = (p - sceneOffset) / sceneScale;
     if (local.dx < 0 || local.dx > 360 || local.dy < 0 || local.dy > 400) return null;
     final point = FarmPoint(local.dx, local.dy);
-    if (point.y < 92) {
+    final upgrade = FarmBuildingUpgrades.hit(e, local, sceneScale);
+    if (upgrade != null) {
+      return [FarmBuilding.upgradeWell, FarmBuilding.upgradeWarehouse, FarmBuilding.upgradeTruck][upgrade];
+    }
+    if (point.y < 101) {
       if (point.x < 110) return FarmBuilding.well;
       if (point.x < 240) return FarmBuilding.warehouse;
       return FarmBuilding.truck;
@@ -119,6 +133,8 @@ class FarmGame extends FlameGame {
 
   @override
   void onRemove() {
+    effects.clear();
+    buildingStatus.dispose();
     unawaited(feedback.dispose());
     super.onRemove();
   }
@@ -139,31 +155,11 @@ class _FarmScene extends Component {
     final decorTime = farm.reduceMotion ? 0.0 : farm.visualTime;
     FarmScenery.background(c, decorTime);
     for (final g in e.grass) {
-      final p = g.position;
-      c.save();
-      c.translate(p.x, p.y);
-      if (!farm.reduceMotion && g.age < 0.35) c.scale(0.25 + 0.75 * (g.age / 0.35));
-      for (var i = 0; i < 5; i++) {
-        final x = -11.0 + i * 5;
-        FarmArt.line(
-          c,
-          Offset(x, 7),
-          Offset(x + math.sin(decorTime * 2 + i) * 2, -5 - g.portions * 2),
-          const Color(0xff4b8d48),
-          3,
-        );
-      }
-      c.restore();
+      farm.grassArt.draw(c, g, decorTime, reduceMotion: farm.reduceMotion);
     }
-    FarmScenery.buildings(
-      c,
-      well: e.refillLeft,
-      trip: e.tripLeft,
-      away: e.manifest != null,
-      tripDuration: FarmBalance.tripSeconds[e.truckTier],
-      time: decorTime,
-      reduceMotion: farm.reduceMotion,
-    );
+    FarmBuildings.draw(c, e, decorTime, reduceMotion: farm.reduceMotion);
+    farm.buildingStatus.render(c, e);
+    FarmBuildingUpgrades.draw(c, e);
     final ordered = e.animals.toList()..sort((a, b) => a.position.y.compareTo(b.position.y));
     for (final a in ordered) {
       FarmArt.animal(

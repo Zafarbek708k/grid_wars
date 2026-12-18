@@ -191,6 +191,33 @@
     "helpShort": "Help",
     "hungry": "An animal left hungry. Plant grass before the others run out of food.",
     "flee": "A bear scared an animal away. Cage it before it reaches another one!",
-    "escape": "The bear escaped! Tap it five times to cage it again."
+    "escape": "The bear escaped! Tap it five times to cage it again.",
+    "drawingWater": "Drawing water",
+    "lowWater": "Water low!",
+    "lowWaterHint": "Water is low — tap the well to refill (20 coins)",
+    "warehouseShort": "Warehouse",
+    "selectedCargo": "Selected cargo for this trip",
+    "ownedCount": "On your farm: {n}",
+    "buyAnimal": "Buy",
+    "unlockAt": "Unlocks at level {n}",
+    "missingCoins": "Need {n} more coins",
+    "roles": {
+      "duck": "Produces eggs every 12s when fed",
+      "sheep": "Produces wool every 20s when fed",
+      "cow": "Produces milk every 30s when fed",
+      "cat": "Collects products and carries them to storage",
+      "dog": "Holds a bear for 8s, then rests for 20s"
+    },
+    "loadingTruck": "Load your truck",
+    "saleEstimate": "Expected sale: {n} coins",
+    "paidOnReturn": "Coins are credited when the truck returns.",
+    "freeCargo": "Free cargo space: {n}",
+    "cargoOnRoad": "This load has been dispatched. Close this window to continue the trip.",
+    "fillTruck": "Fill with products",
+    "clearCargo": "Unload all",
+    "dispatchValue": "Send to market · {n} coins",
+    "loadProduct": "Load one",
+    "unloadProduct": "Unload one",
+    "loadMax": "Max"
   }
 }

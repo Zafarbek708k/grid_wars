@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/widgets/buttons/clay_button.dart';
 import '../domain/farm_types.dart';
 import 'farm_strings.dart';
+import 'farm_responsive.dart';
 
 const farmGreen = Color(0xff43846c);
 const farmCream = Color(0xfffff7e8);
@@ -30,7 +31,7 @@ class FarmButton extends StatelessWidget {
       opacity: enabled ? 1 : 0.45,
       child: IgnorePointer(
         ignoring: !enabled,
-        child: ClayButton(label: label, onTap: onTap, icon: icon, color: color, expand: true),
+        child: ClayButton(label: label, onTap: onTap, icon: icon, color: color, expand: true, wrapLabel: true),
       ),
     ),
   );
@@ -43,11 +44,11 @@ class FarmPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: SingleChildScrollView(
-      padding: const EdgeInsets.all(22),
+      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 360 ? 10 : 22),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
         child: Container(
-          padding: const EdgeInsets.all(22),
+          padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 360 ? 14 : 22),
           decoration: BoxDecoration(
             color: farmCream,
             borderRadius: BorderRadius.circular(28),
@@ -97,18 +98,20 @@ class GoalRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 5),
-    child: Row(
-      children: [
-        Icon(value >= goal.count ? Icons.check_circle : Icons.radio_button_unchecked, color: farmGreen, size: 19),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(goalText(goal), style: const TextStyle(color: farmInk, fontSize: 13)),
-        ),
-        Text(
-          '${value.clamp(0, goal.count)}/${goal.count}',
-          style: const TextStyle(color: farmGreen, fontWeight: FontWeight.w800),
-        ),
-      ],
+    child: FarmLabelValue(
+      label: Row(
+        children: [
+          Icon(value >= goal.count ? Icons.check_circle : Icons.radio_button_unchecked, color: farmGreen, size: 19),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(goalText(goal), style: const TextStyle(color: farmInk, fontSize: 13)),
+          ),
+        ],
+      ),
+      value: Text(
+        '${value.clamp(0, goal.count)}/${goal.count}',
+        style: const TextStyle(color: farmGreen, fontWeight: FontWeight.w800),
+      ),
     ),
   );
 }

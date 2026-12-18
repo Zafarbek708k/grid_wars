@@ -17,6 +17,7 @@ class ClayButton extends StatelessWidget {
     this.color = AppColors.cyan,
     this.expand = false,
     this.compact = false,
+    this.wrapLabel = false,
   });
 
   final VoidCallback onTap;
@@ -25,6 +26,9 @@ class ClayButton extends StatelessWidget {
   final Color color;
   final bool expand;
   final bool compact;
+
+  /// Allows full labels on content-sized buttons, without changing fixed bars.
+  final bool wrapLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -51,22 +55,30 @@ class ClayButton extends StatelessWidget {
               blurRadius: compact ? 10 : 14,
               offset: Offset(compact ? 3 : 4, compact ? 5 : 6),
             ),
-            BoxShadow(color: Colors.white.withValues(alpha: 0.15), blurRadius: compact ? 8 : 10, offset: const Offset(-3, -3)),
+            BoxShadow(
+              color: Colors.white.withValues(alpha: 0.15),
+              blurRadius: compact ? 8 : 10,
+              offset: const Offset(-3, -3),
+            ),
           ],
         ),
         child: Row(
           mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (icon != null) ...[
-              Icon(icon, color: Colors.white, size: iconSize),
-              const SizedBox(width: 8),
-            ],
+            if (icon != null) ...[Icon(icon, color: Colors.white, size: iconSize), const SizedBox(width: 8)],
             Flexible(
               child: Text(
                 label,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: fontSize, letterSpacing: 0.3),
+                overflow: wrapLabel ? TextOverflow.clip : TextOverflow.ellipsis,
+                textAlign: wrapLabel ? TextAlign.center : null,
+                softWrap: wrapLabel ? true : null,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: fontSize,
+                  letterSpacing: 0.3,
+                ),
               ),
             ),
           ],

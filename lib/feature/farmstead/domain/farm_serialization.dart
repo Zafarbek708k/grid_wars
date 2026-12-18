@@ -67,11 +67,13 @@ FarmEngine restoreFarm(Map<String, dynamic> j) {
       e.water > FarmBalance.wellCapacity[e.wellTier] ||
       e.rng < 0 ||
       e.rng > 0x7fffffff ||
+      e.nextId < 1 ||
       ![e.elapsed, e.refillLeft, e.tripLeft].every(validTime) ||
       e.bearIndex < 0 ||
       !e.nextBearAt.isFinite ||
       e.refillLeft > 3 ||
       e.tripLeft > 12 ||
+      (e.manifest == null ? e.tripLeft != 0 : e.tripLeft <= 0) ||
       e.animals.length > 18 ||
       e.products.length > 30 ||
       e.grass.length > 24 ||
@@ -102,6 +104,17 @@ FarmEngine restoreFarm(Map<String, dynamic> j) {
   }
   if (e.manifest != null) {
     final m = e.manifest!;
+    // Older saves did not store the departure duration. Keep those readable,
+    // including trips whose truck was upgraded while already on the road.
+    final duration = m['duration'] ?? math.max(e.tripLeft, FarmBalance.tripSeconds[e.truckTier]);
+    if (duration is! num ||
+        !duration.isFinite ||
+        duration < FarmBalance.tripSeconds.last ||
+        duration > FarmBalance.tripSeconds.first ||
+        e.tripLeft > duration) {
+      throw const FormatException('Invalid trip duration');
+    }
+    m['duration'] = duration.toDouble();
     final goods = Map<String, int>.from(m['goods'] as Map);
     final kinds = (m['animals'] as List).cast<String>();
     var revenue = 0, volume = kinds.length * 3;
@@ -116,7 +129,10 @@ FarmEngine restoreFarm(Map<String, dynamic> j) {
       if (k == AnimalKind.bear) throw const FormatException('Invalid cargo animal');
       revenue += FarmBalance.sellAnimal[k.index];
     }
-    if (m['revenue'] != revenue || volume <= 0 || volume > FarmBalance.truckCapacity[e.truckTier]) {
+    if (m['revenue'] is! int ||
+        m['revenue'] != revenue ||
+        volume <= 0 ||
+        volume > FarmBalance.truckCapacity[e.truckTier]) {
       throw const FormatException('Invalid manifest');
     }
   }

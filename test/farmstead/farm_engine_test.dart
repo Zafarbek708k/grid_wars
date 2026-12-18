@@ -14,6 +14,19 @@ void advance(FarmEngine e, double seconds) {
 
 void main() {
   group('Farm economy', () {
+    test('cargo volume includes products and animals across save and return', () {
+      final e = farm();
+      e.truckTier = 1;
+      e.inventory[ProductKind.wool] = 2;
+      e.inventory[ProductKind.milk] = 1;
+      expect(e.cargoUsed, 0);
+      expect(e.dispatch({ProductKind.wool: 2, ProductKind.milk: 1}, [e.animals.first.id]), isTrue);
+      expect(e.cargoUsed, 10);
+      final restored = restoreFarm(jsonDecode(jsonEncode(e.toJson())) as Map<String, dynamic>);
+      expect(restored.cargoUsed, 10);
+      advance(restored, 10.1);
+      expect(restored.cargoUsed, 0);
+    });
     test('refill charges once, pauses and fills to capacity', () {
       final e = farm()..water = 0;
       final coins = e.coins;

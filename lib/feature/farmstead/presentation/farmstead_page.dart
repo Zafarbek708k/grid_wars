@@ -12,6 +12,7 @@ import 'farm_overlays.dart';
 import 'farm_sheets.dart';
 import 'farm_widgets.dart';
 import 'farm_strings.dart';
+import 'farm_responsive.dart';
 
 class FarmsteadPage extends StatelessWidget {
   const FarmsteadPage({super.key});
@@ -46,6 +47,12 @@ class _FarmViewState extends State<_FarmView> with WidgetsBindingObserver {
             case FarmBuilding.warehouse:
             case FarmBuilding.truck:
               unawaited(showFarmSheet(context, 'warehouse'));
+            case FarmBuilding.upgradeWell:
+              unawaited(showFarmSheet(context, 'upgrades', building: 0));
+            case FarmBuilding.upgradeWarehouse:
+              unawaited(showFarmSheet(context, 'upgrades', building: 1));
+            case FarmBuilding.upgradeTruck:
+              unawaited(showFarmSheet(context, 'upgrades', building: 2));
             case null:
               break;
           }
@@ -92,14 +99,16 @@ class _FarmViewState extends State<_FarmView> with WidgetsBindingObserver {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Column(
-                children: [
-                  const FarmHud(),
-                  Expanded(
-                    child: Semantics(label: farmText('howTo'), child: _canvas),
-                  ),
-                  const FarmToolbar(),
-                ],
+              LayoutBuilder(
+                builder: (context, constraints) => Column(
+                  children: [
+                    FarmScrollRegion(maxHeight: constraints.maxHeight * .34, child: const FarmHud()),
+                    Expanded(
+                      child: Semantics(label: farmText('howTo'), child: _canvas),
+                    ),
+                    FarmScrollRegion(maxHeight: constraints.maxHeight * .26, child: const FarmToolbar()),
+                  ],
+                ),
               ),
               const FarmOverlays(),
               if (_cubit.inMenu) const Positioned.fill(child: FarmMenu()),

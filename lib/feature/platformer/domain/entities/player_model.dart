@@ -17,6 +17,7 @@ class PlayerModel {
   bool isMoving;
   bool isBig;
   bool isInvulnerable;
+  double animationTime;
 
   PlayerDirection direction;
   int lives;
@@ -34,6 +35,7 @@ class PlayerModel {
     this.isMoving = false,
     this.isBig = false,
     this.isInvulnerable = false,
+    this.animationTime = 0.0,
     this.direction = PlayerDirection.right,
     this.lives = 3,
     this.score = 0,
@@ -78,6 +80,8 @@ class PlayerModel {
     isGrounded = false;
     isJumping = false;
     isMoving = false;
+    isInvulnerable = false;
+    animationTime = 0.0;
     direction = PlayerDirection.right;
   }
 }

@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/widgets/buttons/clay_button.dart';
 import '../domain/farm_balance.dart';
-import '../domain/farm_engine.dart';
 import 'farm_cubit.dart';
 import 'farm_sheets.dart';
 import 'farm_strings.dart';
 import 'farm_widgets.dart';
+import 'farm_responsive.dart';
 
 class FarmHud extends StatelessWidget {
   const FarmHud({super.key});
@@ -23,14 +23,16 @@ class FarmHud extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    farmText('level', args: {'n': '${e.level.id}'}),
-                    style: const TextStyle(color: farmInk, fontSize: 17, fontWeight: FontWeight.w900),
+                  child: FarmLabelValue(
+                    label: Text(
+                      farmText('level', args: {'n': '${e.level.id}'}),
+                      style: const TextStyle(color: farmInk, fontSize: 17, fontWeight: FontWeight.w900),
+                    ),
+                    value: Text(
+                      farmTime(e.elapsed),
+                      style: const TextStyle(color: farmGreen, fontWeight: FontWeight.w800),
+                    ),
                   ),
-                ),
-                Text(
-                  farmTime(e.elapsed),
-                  style: const TextStyle(color: farmGreen, fontWeight: FontWeight.w800),
                 ),
                 IconButton(
                   tooltip: farmText('pause'),
@@ -39,14 +41,38 @@ class FarmHud extends StatelessWidget {
                 ),
               ],
             ),
-            Row(
-              children: [
-                _chip(Icons.monetization_on_rounded, '${e.coins}'),
-                const SizedBox(width: 8),
-                _chip(Icons.water_drop, '${e.water}/${FarmBalance.wellCapacity[e.wellTier]}'),
-                const SizedBox(width: 8),
-                Expanded(child: _chip(Icons.warehouse_rounded, '${e.used}+${e.reserved}/${e.capacity}')),
-              ],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final minWidth = 40 + MediaQuery.textScalerOf(context).scale(12) * 6;
+                final columns = ((constraints.maxWidth + 8) / (minWidth + 8)).floor().clamp(1, 3);
+                final width = (constraints.maxWidth - (columns - 1) * 8) / columns;
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    SizedBox(
+                      width: width,
+                      child: TweenAnimationBuilder<double>(
+                        key: ValueKey(e.runId),
+                        tween: Tween(begin: e.coins.toDouble(), end: e.coins.toDouble()),
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 550),
+                        curve: Curves.easeOutCubic,
+                        builder: (_, amount, _) => _chip(Icons.monetization_on_rounded, '${amount.round()}'),
+                      ),
+                    ),
+                    SizedBox(
+                      width: width,
+                      child: _chip(Icons.local_shipping, '${e.cargoUsed}/${FarmBalance.truckCapacity[e.truckTier]}'),
+                    ),
+                    SizedBox(
+                      width: width,
+                      child: _chip(Icons.warehouse_rounded, '${e.used}+${e.reserved}/${e.capacity}'),
+                    ),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 7),
             ...e.level.goals.map((g) => GoalRow(goal: g, value: e.progress(g))),
@@ -71,7 +97,6 @@ class FarmHud extends StatelessWidget {
         Flexible(
           child: Text(
             value,
-            overflow: TextOverflow.ellipsis,
             style: const TextStyle(color: farmInk, fontWeight: FontWeight.w800, fontSize: 12),
           ),
         ),
@@ -95,6 +120,8 @@ class FarmToolbar extends StatelessWidget {
             Text(
               e?.message.isNotEmpty == true
                   ? farmText(e!.message)
+                  : e != null && e.water <= 2 && e.refillLeft == 0
+                  ? farmText('lowWaterHint')
                   : e?.manifest != null
                   ? farmText('returnIn', args: {'n': '${e!.tripLeft.ceil()}'})
                   : farmText('tapHint'),
@@ -104,14 +131,8 @@ class FarmToolbar extends StatelessWidget {
             const SizedBox(height: 10),
             Row(
               children: [
-                _tool(
-                  e != null && e.refillLeft > 0 ? '${e.refillLeft.ceil()}s' : farmText('well'),
-                  Icons.water_drop,
-                  () => c.action((e) => e.refill()),
-                ),
                 _tool(farmText('market'), Icons.local_shipping, () => showFarmSheet(context, 'warehouse')),
                 _tool(farmText('shop'), Icons.pets, () => showFarmSheet(context, 'shop')),
-                _tool(farmText('upgrades'), Icons.upgrade, () => showFarmSheet(context, 'upgrades')),
                 _tool(farmText('helpShort'), Icons.help_outline, c.showHelp),
               ],
             ),
@@ -135,8 +156,7 @@ class FarmToolbar extends StatelessWidget {
           const SizedBox(height: 5),
           Text(
             label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
             style: const TextStyle(color: farmInk, fontSize: 10, fontWeight: FontWeight.w700),
           ),
         ],

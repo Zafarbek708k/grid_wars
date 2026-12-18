@@ -21,9 +21,27 @@ class PauseOverlay extends StatelessWidget {
       icon: Icons.pause_circle_outline,
       accentColor: Colors.cyanAccent,
       actions: [
-        ClayButton(compact: true, label: 'RESUME', icon: Icons.play_arrow_rounded, color: Colors.cyanAccent, onTap: onResume),
-        ClayButton(compact: true, label: 'RESTART', icon: Icons.replay_rounded, color: Colors.amberAccent, onTap: onRestart),
-        ClayButton(compact: true, label: 'QUIT', icon: Icons.exit_to_app_rounded, color: Colors.redAccent, onTap: onExit),
+        ClayButton(
+          compact: true,
+          label: 'RESUME',
+          icon: Icons.play_arrow_rounded,
+          color: Colors.cyanAccent,
+          onTap: onResume,
+        ),
+        ClayButton(
+          compact: true,
+          label: 'RESTART',
+          icon: Icons.replay_rounded,
+          color: Colors.amberAccent,
+          onTap: onRestart,
+        ),
+        ClayButton(
+          compact: true,
+          label: 'QUIT',
+          icon: Icons.exit_to_app_rounded,
+          color: Colors.redAccent,
+          onTap: onExit,
+        ),
       ],
     );
   }
@@ -49,8 +67,20 @@ class GameOverOverlay extends StatelessWidget {
       icon: Icons.sentiment_very_dissatisfied_rounded,
       accentColor: Colors.redAccent,
       actions: [
-        ClayButton(compact: true, label: 'TRY AGAIN', icon: Icons.replay_rounded, color: Colors.greenAccent, onTap: onRestart),
-        ClayButton(compact: true, label: 'EXIT TO MENU', icon: Icons.home_rounded, color: Colors.blueGrey, onTap: onExit),
+        ClayButton(
+          compact: true,
+          label: 'TRY AGAIN',
+          icon: Icons.replay_rounded,
+          color: Colors.greenAccent,
+          onTap: onRestart,
+        ),
+        ClayButton(
+          compact: true,
+          label: 'EXIT TO MENU',
+          icon: Icons.home_rounded,
+          color: Colors.blueGrey,
+          onTap: onExit,
+        ),
       ],
     );
   }
@@ -83,9 +113,27 @@ class LevelCompleteOverlay extends StatelessWidget {
       accentColor: Colors.amberAccent,
       actions: [
         if (!isLastLevel)
-          ClayButton(compact: true, label: 'NEXT LEVEL', icon: Icons.arrow_forward_rounded, color: Colors.amberAccent, onTap: onNextLevel),
-        ClayButton(compact: true, label: 'REPLAY', icon: Icons.replay_rounded, color: Colors.cyanAccent, onTap: onRestart),
-        ClayButton(compact: true, label: 'EXIT', icon: Icons.home_rounded, color: Colors.blueGrey, onTap: onExit),
+          ClayButton(
+            compact: true,
+            label: 'NEXT LEVEL',
+            icon: Icons.arrow_forward_rounded,
+            color: Colors.amberAccent,
+            onTap: onNextLevel,
+          ),
+        ClayButton(
+          compact: true,
+          label: 'REPLAY',
+          icon: Icons.replay_rounded,
+          color: Colors.cyanAccent,
+          onTap: onRestart,
+        ),
+        ClayButton(
+          compact: true,
+          label: 'EXIT',
+          icon: Icons.home_rounded,
+          color: Colors.blueGrey,
+          onTap: onExit,
+        ),
       ],
     );
   }

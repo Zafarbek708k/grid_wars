@@ -1,6 +1,12 @@
 part of 'farm_engine.dart';
 
 extension FarmEconomy on FarmEngine {
+  bool canAffordUpgrade(int building) {
+    if (building < 0 || building > 2) return false;
+    final tier = [wellTier, warehouseTier, truckTier][building];
+    return tier >= 0 && tier < 2 && coins >= FarmBalance.upgradeCosts[building][tier];
+  }
+
   bool refill() {
     if (!playing) return false;
     if (refillLeft > 0) return reject('wellBusy');
@@ -83,6 +89,7 @@ extension FarmEconomy on FarmEngine {
       'goods': {for (final e in goods.entries) e.key.name: e.value},
       'animals': selected.map((a) => a.kind.name).toList(),
       'revenue': revenue,
+      'duration': FarmBalance.tripSeconds[truckTier],
     };
     tripLeft = FarmBalance.tripSeconds[truckTier];
     message = '';

@@ -49,6 +49,18 @@ class FarmEngine {
   FarmPoint randomPoint() => FarmPoint(24 + random() * 312, 120 + random() * 205);
   bool get playing => status == FarmStatus.playing;
   int get capacity => FarmBalance.capacity[warehouseTier];
+  int get cargoUsed {
+    final load = manifest;
+    if (load == null) return 0;
+    final goods = load['goods'] as Map;
+    return (load['animals'] as List).length * 3 +
+        goods.entries.fold<int>(
+          0,
+          (sum, entry) =>
+              sum + (entry.value as int) * FarmBalance.volumes[ProductKind.values.byName(entry.key as String).index],
+        );
+  }
+
   int get used => inventory.entries.fold(0, (sum, e) => sum + e.value * FarmBalance.volumes[e.key.index]);
   int get reserved => animals.where((a) => a.kind == AnimalKind.cat).fold(0, (sum, a) {
     final p = products.where((p) => p.id == a.target).firstOrNull;

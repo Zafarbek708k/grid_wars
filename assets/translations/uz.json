@@ -191,6 +191,33 @@
     "helpShort": "Yordam",
     "hungry": "Och qolgan hayvon ketdi. Boshqalar uchun o‘t eking.",
     "flee": "Ayiq hayvonni qo‘rqitib yubordi. Boshqasiga yetmasidan katakka oling!",
-    "escape": "Ayiq chiqib ketdi! Qayta katakka olish uchun 5 marta bosing."
+    "escape": "Ayiq chiqib ketdi! Qayta katakka olish uchun 5 marta bosing.",
+    "drawingWater": "Suv olinmoqda",
+    "lowWater": "Suv kam!",
+    "lowWaterHint": "Suv kam — quduqni bosib to‘ldiring (20 tanga)",
+    "warehouseShort": "Ombor",
+    "selectedCargo": "Bu safar uchun tanlangan yuk",
+    "ownedCount": "Fermada: {n} ta",
+    "buyAnimal": "Sotib olish",
+    "unlockAt": "{n}-bosqichda ochiladi",
+    "missingCoins": "Yana {n} tanga kerak",
+    "roles": {
+      "duck": "To‘q bo‘lsa har 12 soniyada tuxum beradi",
+      "sheep": "To‘q bo‘lsa har 20 soniyada jun beradi",
+      "cow": "To‘q bo‘lsa har 30 soniyada sut beradi",
+      "cat": "Mahsulotlarni yig‘ib, omborga tashiydi",
+      "dog": "Ayiqni 8 soniya ushlab, 20 soniya dam oladi"
+    },
+    "loadingTruck": "Mashinaga yuk ortish",
+    "saleEstimate": "Kutilayotgan tushum: {n} tanga",
+    "paidOnReturn": "Pul mashina qaytgandan keyin hisobga tushadi.",
+    "freeCargo": "Yuk uchun bo‘sh joy: {n}",
+    "cargoOnRoad": "Bu yuk jo‘natilgan. Safar davom etishi uchun oynani yoping.",
+    "fillTruck": "Mahsulot bilan to‘ldirish",
+    "clearCargo": "Yukni tozalash",
+    "dispatchValue": "Bozorga jo‘natish · {n} tanga",
+    "loadProduct": "Bitta yuklash",
+    "unloadProduct": "Bitta tushirish",
+    "loadMax": "Maks"
   }
 }

@@ -12,6 +12,7 @@ class FarmOverlays extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(farmText('restart')),
         content: Text(farmText('restartWarning')),
         actions: [
@@ -29,6 +30,9 @@ class FarmOverlays extends StatelessWidget {
       final c = context.read<FarmCubit>(), e = c.engine;
       if (c.inMenu || e == null || e.playing) return const SizedBox.shrink();
       final paused = e.status == FarmStatus.paused, won = e.status == FarmStatus.completed;
+      if (won && c.saleCelebrationLeft > 0) {
+        return const Positioned.fill(child: AbsorbPointer(child: SizedBox.expand()));
+      }
       final title = c.tutorial
           ? farmText('help')
           : paused

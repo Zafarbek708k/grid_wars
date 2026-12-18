@@ -12,9 +12,13 @@ import '../domain/farm_types.dart';
 /// Revisions are immutable; mutable simulation objects stay inside the engine.
 class FarmCubit extends Cubit<int> {
   FarmCubit({FarmSaveRepository? repository}) : repository = repository ?? FarmSaveRepository(), super(0) {
-    _load();
+    ready = _initialize();
   }
   final FarmSaveRepository repository;
+  late final Future<void> ready;
+  bool loading = true, _closing = false;
+  Future<void>? _closeFuture;
+  int _saveRevision = 0;
   FarmEngine? engine;
   bool inMenu = true, sound = true, vibration = true, saveError = false, saving = false;
   bool tutorial = false, backgrounded = false;
@@ -24,9 +28,17 @@ class FarmCubit extends Cubit<int> {
   Map<String, dynamic>? _resume;
   Future<void> _writes = Future.value();
   double _uiTime = 0, _saveTime = 0;
+  double saleCelebrationLeft = 0;
   String? _finishedRun;
   void refresh() {
-    if (!isClosed) emit(state + 1);
+    if (!isClosed && !_closing) emit(state + 1);
+  }
+
+  Future<void> _initialize() async {
+    if (repository.hasPendingWrites) await repository.waitForWrites();
+    _load();
+    loading = false;
+    refresh();
   }
 
   void _load() {
@@ -43,13 +55,14 @@ class FarmCubit extends Cubit<int> {
 
   bool get canContinue =>
       _resume != null || (engine != null && (engine!.playing || engine!.status == FarmStatus.paused));
-  bool get readOnly => repository.futureVersion;
+  bool get readOnly => loading || _closing || isClosed || repository.futureVersion;
   void start(int id) {
     if (readOnly || id > unlocked || id < 1) return;
     engine = FarmEngine(FarmLevel.byId(id), seed: Random().nextInt(0x7ffffffe) + 1);
     inMenu = false;
     _resume = null;
     _finishedRun = null;
+    saleCelebrationLeft = 0;
     tutorial = !tutorials.contains(id);
     if (tutorial) engine!.pause();
     _saveTime = 0;
@@ -71,7 +84,7 @@ class FarmCubit extends Cubit<int> {
   }
 
   void dismissTutorial() {
-    if (engine == null) return;
+    if (engine == null || readOnly) return;
     tutorials.add(engine!.level.id);
     tutorial = false;
     if (!backgrounded) engine!.resume();
@@ -80,9 +93,11 @@ class FarmCubit extends Cubit<int> {
   }
 
   void showHelp() {
+    if (readOnly) return;
     engine?.pause();
     tutorial = true;
     refresh();
+    unawaited(save());
   }
 
   void pause() {
@@ -92,6 +107,7 @@ class FarmCubit extends Cubit<int> {
   }
 
   void resume() {
+    if (readOnly) return;
     if (!inMenu && !backgrounded) engine?.resume();
     refresh();
   }
@@ -105,7 +121,14 @@ class FarmCubit extends Cubit<int> {
   }
 
   void tick(double dt) {
-    if (isClosed || backgrounded || inMenu || engine == null || !engine!.playing) return;
+    if (readOnly || backgrounded || inMenu || engine == null) return;
+    if (saleCelebrationLeft > 0 && engine!.status != FarmStatus.paused) {
+      saleCelebrationLeft = max(0, saleCelebrationLeft - dt);
+      if (saleCelebrationLeft == 0) refresh();
+    }
+    if (!engine!.playing) return;
+    final hadCargo = engine!.manifest != null;
+    final wasRefilling = engine!.refillLeft > 0;
     engine!.tick(dt);
     _uiTime += dt;
     _saveTime += dt;
@@ -113,11 +136,19 @@ class FarmCubit extends Cubit<int> {
       _uiTime = 0;
       refresh();
     }
-    if (_saveTime >= 5) {
+    if (engine!.status == FarmStatus.completed || engine!.status == FarmStatus.failed) {
+      _finish();
+      return;
+    }
+    if (_saveTime >= 5 || (hadCargo && engine!.manifest == null) || (wasRefilling && engine!.refillLeft == 0)) {
       _saveTime = 0;
       unawaited(save());
     }
-    if (engine!.status == FarmStatus.completed || engine!.status == FarmStatus.failed) _finish();
+  }
+
+  void celebrateSale() {
+    saleCelebrationLeft = 1.6;
+    refresh();
   }
 
   void action(void Function(FarmEngine e) command) {
@@ -134,7 +165,7 @@ class FarmCubit extends Cubit<int> {
 
   void panelAction(void Function(FarmEngine) command) {
     final e = engine;
-    if (e == null || e.status != FarmStatus.paused) return;
+    if (readOnly || backgrounded || e == null || e.status != FarmStatus.paused) return;
     e.resume();
     action(command);
     e.pause();
@@ -165,6 +196,8 @@ class FarmCubit extends Cubit<int> {
   }
 
   Future<bool> save() {
+    if (loading) return ready.then((_) => save());
+    if (isClosed || repository.futureVersion) return Future.value(false);
     final e = engine;
     final run = e != null && (e.playing || e.status == FarmStatus.paused) ? e.toJson() : _resume;
     // Capture an independent value now, before another simulation step.
@@ -181,40 +214,47 @@ class FarmCubit extends Cubit<int> {
           )
           as Map,
     );
-    final done = Completer<bool>();
-    _writes = _writes.then((_) async {
-      saving = true;
-      try {
-        await repository.save(snapshot);
-        saveError = false;
-        done.complete(true);
-      } catch (_) {
-        saveError = true;
-        done.complete(false);
+    final revision = ++_saveRevision;
+    saving = true;
+    // Enqueue synchronously in the repository, including saves made by close().
+    final result = repository
+        .save(snapshot)
+        .then<bool>((_) => true, onError: (Object error, StackTrace stack) => false);
+    final reported = result.then((ok) {
+      if (revision == _saveRevision) {
+        saveError = !ok;
+        saving = false;
+        refresh();
       }
-      saving = false;
-      refresh();
+      return ok;
     });
-    return done.future;
+    _writes = reported.then((_) {});
+    return reported;
   }
 
   void toggleSound() {
+    if (readOnly) return;
     sound = !sound;
     refresh();
     unawaited(save());
   }
 
   void toggleVibration() {
+    if (readOnly) return;
     vibration = !vibration;
     refresh();
     unawaited(save());
   }
 
   @override
-  Future<void> close() async {
+  Future<void> close() {
+    if (_closeFuture != null) return _closeFuture!;
+    _closing = true;
     engine?.pause();
-    await save();
-    await _writes;
-    return super.close();
+    // Do not yield before registering this last snapshot in the shared queue.
+    return _closeFuture = save().then((_) async {
+      await _writes;
+      await super.close();
+    });
   }
 }

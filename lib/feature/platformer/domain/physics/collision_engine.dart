@@ -22,7 +22,8 @@ class CollisionEngine {
     if (velocityY < 0) return false;
 
     // Horizontal overlap check
-    final bool horizontalOverlap = player.right > platform.left + 4 && player.left < platform.right - 4;
+    final bool horizontalOverlap =
+        player.right > platform.left + 4 && player.left < platform.right - 4;
     if (!horizontalOverlap) return false;
 
     // Was above (or just at) the platform surface in previous frame
@@ -46,7 +47,8 @@ class CollisionEngine {
     if (velocityY >= 0) return false;
 
     // Horizontal overlap
-    final bool horizontalOverlap = player.right > block.left + 4 && player.left < block.right - 4;
+    final bool horizontalOverlap =
+        player.right > block.left + 4 && player.left < block.right - 4;
     if (!horizontalOverlap) return false;
 
     // Was below block bottom, now penetrating block bottom

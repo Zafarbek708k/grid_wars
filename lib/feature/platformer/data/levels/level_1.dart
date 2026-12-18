@@ -3,11 +3,13 @@ import 'package:grid_wars/feature/platformer/config/game_config.dart';
 import 'package:grid_wars/feature/platformer/domain/entities/coin_model.dart';
 import 'package:grid_wars/feature/platformer/domain/entities/level_model.dart';
 import 'package:grid_wars/feature/platformer/domain/entities/platform_model.dart';
+import 'package:grid_wars/feature/platformer/domain/entities/turtle_model.dart';
 
 /// Level 1-1 introductory world with ground sections, floating platforms,
 /// a couple of question blocks, and a finish flag.
 LevelModel createLevel1() {
-  const double groundY = GameConfig.virtualWorldHeight - GameConfig.groundHeight;
+  const double groundY =
+      GameConfig.virtualWorldHeight - GameConfig.groundHeight;
 
   return LevelModel(
     id: '1-1',
@@ -178,6 +180,23 @@ LevelModel createLevel1() {
       CoinModel(id: 'coin_5', x: 1435, y: groundY - 80 - 30),
       CoinModel(id: 'coin_6', x: 2115, y: groundY - 60),
       CoinModel(id: 'coin_7', x: 2235, y: groundY - 120),
+    ],
+    turtles: [
+      TurtleModel(
+        id: 'turtle_1',
+        x: 1320,
+        y: groundY - 38,
+        patrolStart: 1190,
+        patrolEnd: 1480,
+      ),
+      TurtleModel(
+        id: 'turtle_2',
+        x: 1940,
+        y: groundY - 38,
+        patrolStart: 1840,
+        patrolEnd: 2070,
+        speed: 54,
+      ),
     ],
   );
 }

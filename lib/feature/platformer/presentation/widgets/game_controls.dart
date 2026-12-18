@@ -141,10 +141,14 @@ class _HoldButtonState extends State<_HoldButton> {
         width: 68,
         height: 52,
         decoration: BoxDecoration(
-          color: _isPressed ? widget.color.withValues(alpha: 0.3) : const Color(0xFF142436),
+          color: _isPressed
+              ? widget.color.withValues(alpha: 0.3)
+              : const Color(0xFF142436),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: _isPressed ? widget.color : widget.color.withValues(alpha: 0.4),
+            color: _isPressed
+                ? widget.color
+                : widget.color.withValues(alpha: 0.4),
             width: 2.0,
           ),
           boxShadow: [
@@ -201,10 +205,14 @@ class _TapButtonState extends State<_TapButton> {
         width: 100,
         height: 52,
         decoration: BoxDecoration(
-          color: _isPressed ? widget.color.withValues(alpha: 0.35) : const Color(0xFF2E1318),
+          color: _isPressed
+              ? widget.color.withValues(alpha: 0.35)
+              : const Color(0xFF2E1318),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: _isPressed ? widget.color : widget.color.withValues(alpha: 0.5),
+            color: _isPressed
+                ? widget.color
+                : widget.color.withValues(alpha: 0.5),
             width: 2.2,
           ),
           boxShadow: [

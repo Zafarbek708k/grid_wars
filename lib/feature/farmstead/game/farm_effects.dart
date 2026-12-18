@@ -7,10 +7,16 @@ import 'farm_animal_motion.dart';
 class FarmEffects {
   final List<_Effect> _active = [];
   final Paint _paint = Paint()..isAntiAlias = true;
-  void clear() => _active.clear();
+  void clear() {
+    for (final effect in _active) {
+      effect.label?.dispose();
+    }
+    _active.clear();
+  }
+
   void add(FarmEvent event, {required bool reduceMotion}) {
     if (!{'collect', 'plant', 'cage', 'waterDone', 'sale', 'buy', 'hungry', 'flee'}.contains(event.key)) return;
-    if (_active.length >= 24) _active.removeAt(0);
+    if (_active.length >= 24) _active.removeAt(0).label?.dispose();
     _active.add(_Effect(event, reduceMotion));
   }
 
@@ -18,21 +24,25 @@ class FarmEffects {
     for (final fx in _active) {
       fx.age += dt;
     }
-    _active.removeWhere((fx) => fx.age >= fx.duration);
+    _active.removeWhere((fx) {
+      if (fx.age < fx.duration) return false;
+      fx.label?.dispose();
+      return true;
+    });
   }
 
   void render(Canvas c) {
     for (final fx in _active) {
       final e = fx.event, t = (fx.age / fx.duration).clamp(0.0, 1.0);
       final origin = Offset(e.position.x, e.position.y);
-      final color = e.key == 'plant'
-          ? const Color(0xff4b8d48)
-          : e.key == 'waterDone'
-          ? const Color(0xff6dbfe7)
-          : const Color(0xffffdf7a);
+      final color = e.key == 'waterDone' ? const Color(0xff6dbfe7) : const Color(0xffffdf7a);
       c.save();
       c.translate(origin.dx, origin.dy);
-      if (e.animal != null) {
+      if (e.key == 'plant') {
+        _watering(c, t, fx.reduceMotion);
+      } else if (e.key == 'sale') {
+        _sale(c, t, fx.reduceMotion);
+      } else if (e.animal != null) {
         final ghost = FarmAnimal(0, e.animal!, FarmPoint(0, 0));
         c.translate(fx.reduceMotion ? 0 : -80 * t, 0);
         c.saveLayer(const Rect.fromLTWH(-40, -45, 85, 85), Paint()..color = Color.fromRGBO(255, 255, 255, 1 - t));
@@ -64,8 +74,50 @@ class FarmEffects {
       }
       c.restore();
       if (fx.label != null) {
-        fx.label!.paint(c, origin + Offset(-fx.label!.width / 2, -25 - (fx.reduceMotion ? 0 : 24 * t)));
+        final sale = e.key == 'sale';
+        final at =
+            origin +
+            Offset(
+              -fx.label!.width / 2,
+              sale ? 8 - (fx.reduceMotion ? 0 : 14 * t) : -25 - (fx.reduceMotion ? 0 : 24 * t),
+            );
+        if (sale) {
+          final rect = (at & fx.label!.size).inflate(6);
+          c.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(9)), _paint..color = const Color(0xffffedaa));
+        }
+        fx.label!.paint(c, at);
       }
+    }
+  }
+
+  void _sale(Canvas canvas, double t, bool reduceMotion) {
+    if (reduceMotion) return;
+    for (var i = 0; i < 9; i++) {
+      final progress = ((t - i * .035) / .65).clamp(0.0, 1.0);
+      if (progress <= 0 || progress >= 1) continue;
+      final at = Offset(-8 + (i - 4) * 7 * progress, -9 - math.sin(progress * math.pi) * (20 + i % 3 * 6));
+      final opacity = (1 - progress).clamp(0.0, 1.0);
+      canvas.drawCircle(
+        at + const Offset(0, 1.5),
+        4.5,
+        _paint..color = const Color(0xffb87825).withValues(alpha: opacity),
+      );
+      canvas.drawCircle(at, 4.5, _paint..color = const Color(0xffffcf56).withValues(alpha: opacity));
+      canvas.drawCircle(at - const Offset(1, 1), 2, _paint..color = const Color(0xfffff0b0).withValues(alpha: opacity));
+    }
+  }
+
+  void _watering(Canvas canvas, double t, bool reduceMotion) {
+    if (reduceMotion) return;
+    _paint
+      ..style = PaintingStyle.fill
+      ..color = const Color(0xffa2e0ef).withValues(alpha: (1 - t) * .85);
+    for (var i = 0; i < 7; i++) {
+      final progress = ((t - i * .045) / .65).clamp(0.0, 1.0);
+      if (progress <= 0 || progress >= 1) continue;
+      final x = -12.0 + i * 4;
+      final y = -22 + 27 * progress * progress;
+      canvas.drawOval(Rect.fromCenter(center: Offset(x, y), width: 2, height: 3.5), _paint);
     }
   }
 }
@@ -74,7 +126,7 @@ class _Effect {
   final FarmEvent event;
   final bool reduceMotion;
   double age = 0;
-  late final double duration = reduceMotion ? 0.3 : 0.75;
+  late final double duration = event.key == 'sale' ? 1.6 : (reduceMotion ? 0.3 : 0.75);
   late final TextPainter? label = event.key == 'sale' || event.key == 'collect'
       ? (TextPainter(
           text: TextSpan(
