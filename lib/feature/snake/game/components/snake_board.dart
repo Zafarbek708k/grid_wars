@@ -54,11 +54,13 @@ class SnakeBoard extends PositionComponent {
       center,
       radius,
       Paint()
-        ..shader = Gradient.radial(center - Offset(radius * .3, radius * .35), radius * 1.4, const [
-          Color(0xFFFFBC95),
-          Color(0xFFF24A49),
-          Color(0xFFB72838),
-        ]),
+        ..shader = Gradient.radial(
+          center - Offset(radius * .3, radius * .35),
+          radius * 1.4,
+          const [Color(0xFFFFBC95), Color(0xFFF24A49), Color(0xFFB72838)],
+          // dart:ui requires explicit stops when there are more than two colors.
+          const [0.0, 0.5, 1.0],
+        ),
     );
     canvas.drawOval(
       Rect.fromCenter(center: center + Offset(radius * .3, -radius), width: radius, height: radius * .45),
@@ -76,11 +78,12 @@ class SnakeBoard extends PositionComponent {
       canvas.drawRRect(
         RRect.fromRectAndRadius(rect, Radius.circular(cellSize * 0.28)),
         Paint()
-          ..shader = Gradient.linear(rect.topLeft, rect.bottomRight, [
-            Color.lerp(color, const Color(0xFFFFFFFF), .25)!,
-            color,
-            const Color(0xFF42752C),
-          ]),
+          ..shader = Gradient.linear(
+            rect.topLeft,
+            rect.bottomRight,
+            [Color.lerp(color, const Color(0xFFFFFFFF), .25)!, color, const Color(0xFF42752C)],
+            const [0.0, 0.5, 1.0],
+          ),
       );
       canvas.drawOval(
         Rect.fromCenter(center: rect.center - Offset(0, cellSize * .18), width: cellSize * .4, height: cellSize * .12),

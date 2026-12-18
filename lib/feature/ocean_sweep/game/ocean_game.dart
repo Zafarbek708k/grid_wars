@@ -64,6 +64,7 @@ class OceanGame extends FlameGame with HasCollisionDetection {
   @override
   void update(double dt) {
     super.update(dt);
+    if (session.isClosed || !session.state.isPlaying) return;
     if (_shieldRemaining > 0) {
       _shieldRemaining = (_shieldRemaining - dt).clamp(0, config.shieldDuration);
       session.updateShield(_shieldRemaining.ceil());
@@ -73,7 +74,7 @@ class OceanGame extends FlameGame with HasCollisionDetection {
   @override
   void lifecycleStateChange(AppLifecycleState state) {
     super.lifecycleStateChange(state);
-    if (state != AppLifecycleState.resumed) {
+    if (!session.isClosed && state != AppLifecycleState.resumed) {
       session.pause();
     }
   }
@@ -81,6 +82,7 @@ class OceanGame extends FlameGame with HasCollisionDetection {
   /// Clears every falling object and puts the diver back at the start,
   /// ready for a fresh run (called right before [OceanSessionCubit.start]).
   void reset() {
+    if (!isLoaded || session.isClosed) return;
     for (final component in layer.children.whereType<FallingObject>().toList()) {
       component.removeFromParent();
     }
@@ -90,12 +92,14 @@ class OceanGame extends FlameGame with HasCollisionDetection {
   }
 
   void collectTrash(Trash trash) {
+    if (session.isClosed || !session.state.isPlaying) return;
     trash.removeFromParent();
     session.collectTrash();
     feedback.collect();
   }
 
   void collectBooster(Booster booster) {
+    if (session.isClosed || !session.state.isPlaying) return;
     booster.removeFromParent();
     _shieldRemaining = config.shieldDuration;
     session.updateShield(_shieldRemaining.ceil());
@@ -103,6 +107,7 @@ class OceanGame extends FlameGame with HasCollisionDetection {
   }
 
   void hitEnemy(Enemy enemy) {
+    if (session.isClosed || !session.state.isPlaying) return;
     enemy.removeFromParent();
     final bool ended = session.hitEnemy();
     feedback.hit();

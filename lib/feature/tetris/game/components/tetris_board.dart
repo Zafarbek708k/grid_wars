@@ -74,19 +74,17 @@ class TetrisBoard extends PositionComponent {
   void _drawCell(Canvas canvas, int x, int y, Color color) {
     final Rect rect = Rect.fromLTWH(x * cellSize + 1, y * cellSize + 1, cellSize - 2, cellSize - 2);
     final radius = Radius.circular(cellSize * .18);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, radius),
-      Paint()..color = Color.lerp(color, const Color(0xFF101329), .55)!,
-    );
+    canvas.drawRRect(RRect.fromRectAndRadius(rect, radius), Paint()..color = Color.lerp(color, const Color(0xFF101329), .55)!);
     final face = rect.deflate(cellSize * .04).shift(Offset(0, -cellSize * .04));
     canvas.drawRRect(
       RRect.fromRectAndRadius(face, radius),
       Paint()
-        ..shader = Gradient.linear(face.topLeft, face.bottomRight, [
-          Color.lerp(color, const Color(0xFFFFFFFF), .4)!,
-          color,
-          Color.lerp(color, const Color(0xFF101329), .15)!,
-        ]),
+        ..shader = Gradient.linear(
+          face.topLeft,
+          face.bottomRight,
+          [Color.lerp(color, const Color(0xFFFFFFFF), .4)!, color, Color.lerp(color, const Color(0xFF101329), .15)!],
+          const [0.0, 0.5, 1.0],
+        ),
     );
     canvas.drawLine(
       face.topLeft + Offset(cellSize * .2, cellSize * .12),

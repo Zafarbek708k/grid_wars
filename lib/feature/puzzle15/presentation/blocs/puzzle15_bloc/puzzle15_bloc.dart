@@ -26,15 +26,7 @@ class Puzzle15Bloc extends Bloc<Puzzle15Event, Puzzle15State> {
 
   FutureOr<void> _selectSize(SelectSize$Puzzle15Event event, Emitter<Puzzle15State> emit) {
     _startedAt = DateTime.now();
-    emit(
-      Puzzle15State(
-        size: event.size,
-        tiles: _shuffledTiles(event.size),
-        moves: 0,
-        isSolved: false,
-        elapsedSeconds: 0,
-      ),
-    );
+    emit(Puzzle15State(size: event.size, tiles: _shuffledTiles(event.size), moves: 0, isSolved: false, elapsedSeconds: 0));
   }
 
   FutureOr<void> _resetGame(ResetGame$Puzzle15Event event, Emitter<Puzzle15State> emit) {
@@ -43,6 +35,7 @@ class Puzzle15Bloc extends Bloc<Puzzle15Event, Puzzle15State> {
   }
 
   FutureOr<void> _tapTile(TapTile$Puzzle15Event event, Emitter<Puzzle15State> emit) {
+    if (event.index < 0 || event.index >= state.tiles.length) return null;
     if (state.isSolved) return null;
 
     final int size = state.size;

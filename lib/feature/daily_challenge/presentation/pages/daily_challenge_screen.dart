@@ -50,6 +50,7 @@ class _DailyChallengeViewState extends State<_DailyChallengeView> with WidgetsBi
       listenWhen: (previous, current) => previous.index != current.index && current.index == 1,
       listener: (context, _) => context.read<DailyChallengeCubit>().refresh(),
       child: AppScreen(
+        appBarHorizontalPadding: 0,
         title: LocaleKeys.dailyTitle.tr(),
         icon: Icons.emoji_events_rounded,
         accent: const Color(0xFFFFC776),
@@ -74,11 +75,7 @@ class _DailyChallengeViewState extends State<_DailyChallengeView> with WidgetsBi
                     },
                   ),
                   const SizedBox(height: 24),
-                  DailyChallengeStats(
-                    streak: state.currentStreak,
-                    best: state.longestStreak,
-                    total: state.totalCompleted,
-                  ),
+                  DailyChallengeStats(streak: state.currentStreak, best: state.longestStreak, total: state.totalCompleted),
                   const SizedBox(height: 22),
                   DailyChallengeWeek(days: state.lastSevenDays),
                 ],

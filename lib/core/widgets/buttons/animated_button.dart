@@ -42,29 +42,15 @@ class _AnimatedButtonState extends State<AnimatedButton> with SingleTickerProvid
   }
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    behavior: HitTestBehavior.opaque,
-    onTap: () {
-      if (!widget.isDisabled) {
-        widget.onTap!();
-      }
-    },
-    onLongPress: () {},
-    onPanDown: (details) {
-      if (!widget.isDisabled) {
-        _controller.forward();
-      }
-    },
-    onPanCancel: () {
-      if (!widget.isDisabled) {
-        _controller.reverse();
-      }
-    },
-    onPanEnd: (details) {
-      if (!widget.isDisabled) {
-        _controller.reverse();
-      }
-    },
-    child: ScaleTransition(scale: _scaleAnimation, child: widget.child),
-  );
+  Widget build(BuildContext context) {
+    final enabled = !widget.isDisabled && widget.onTap != null;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: enabled ? widget.onTap : null,
+      onTapDown: enabled ? (_) => _controller.forward() : null,
+      onTapUp: enabled ? (_) => _controller.reverse() : null,
+      onTapCancel: enabled ? () => _controller.reverse() : null,
+      child: ScaleTransition(scale: _scaleAnimation, child: widget.child),
+    );
+  }
 }

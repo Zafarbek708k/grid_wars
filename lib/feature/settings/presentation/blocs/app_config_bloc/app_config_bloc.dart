@@ -16,6 +16,7 @@ part 'app_config_state.dart';
 
 class AppConfigBloc extends Bloc<AppConfigEvent, AppConfigState> {
   final remoteConfig = FirebaseRemoteConfig.instance;
+  StreamSubscription<RemoteConfigUpdate>? _updates;
 
   AppConfigBloc() : super(const AppConfigState()) {
     setupRemoteConfig();
@@ -28,10 +29,14 @@ class AppConfigBloc extends Bloc<AppConfigEvent, AppConfigState> {
 
   FutureOr<void> setupRemoteConfig() async {
     log("Remote config setupRemoteConfig called");
-    remoteConfig.onConfigUpdated.listen((event) async {
-      await remoteConfig.activate();
-      add(RemoteConfigUpdateEvent(updatedKeys: event.updatedKeys));
-    });
+    _updates ??= remoteConfig.onConfigUpdated.listen((event) async {
+      try {
+        await remoteConfig.activate();
+        if (!isClosed) add(RemoteConfigUpdateEvent(updatedKeys: event.updatedKeys));
+      } catch (error) {
+        log('Remote Config activation failed: $error');
+      }
+    }, onError: (Object error) => log('Remote Config update failed: $error'));
   }
 
   FutureOr<void> _updateEvent(RemoteConfigUpdateEvent event, Emitter<AppConfigState> emit) async {
@@ -57,11 +62,7 @@ class AppConfigBloc extends Bloc<AppConfigEvent, AppConfigState> {
       return;
     }
 
-    emit(
-      state.copyWith(
-        appVersion: updatedValues["app_version"] != null ? AppVersionModel.fromJson(updatedValues["app_version"]) : null,
-      ),
-    );
+    emit(state.copyWith(appVersion: updatedValues["app_version"] != null ? AppVersionModel.fromJson(updatedValues["app_version"]) : null));
 
     log("********************************");
     log("Updated Remote Config Values:");
@@ -76,7 +77,14 @@ class AppConfigBloc extends Bloc<AppConfigEvent, AppConfigState> {
     await RemoteConfigService.setupRemoteConfig();
     await RemoteConfigService.fetchRemoteConfig();
 
+    if (isClosed || emit.isDone) return;
     add(RemoteConfigUpdateEvent(updatedKeys: {...FirebaseRemoteConfigKeys.booleanKeys, ...FirebaseRemoteConfigKeys.jsonKeys}));
+  }
+
+  @override
+  Future<void> close() async {
+    await _updates?.cancel();
+    return super.close();
   }
 
   Map<String, dynamic>? _decodeJson(String jsonString) {

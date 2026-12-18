@@ -16,6 +16,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.scrolledUnderElevation = 0,
     this.icon = Icons.sports_esports_rounded,
     this.accent = const Color(0xFF73DFFF),
+    this.horizontalPadding = 10,
   });
 
   final String title;
@@ -25,12 +26,13 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final double scrolledUnderElevation;
   final IconData icon;
   final Color accent;
+  final double horizontalPadding;
 
   @override
   Widget build(BuildContext context) {
     final canGoBack = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+      padding: EdgeInsets.fromLTRB(horizontalPadding, 0, horizontalPadding, 10),
       child: ArcadeSurface(
         accent: accent,
         radius: 24,
@@ -71,12 +73,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.5,
-                  ),
+                  style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: -0.5),
                 ),
               ],
             ),

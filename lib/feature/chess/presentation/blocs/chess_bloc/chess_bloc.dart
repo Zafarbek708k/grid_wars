@@ -38,8 +38,10 @@ class ChessBloc extends Bloc<ChessEvent, ChessState> {
 
   final Random _random;
   final ChessEngine _engine;
+  int _roundRevision = 0;
 
   void _selectSquare(SelectSquare$ChessEvent event, Emitter<ChessState> emit) {
+    if (event.row < 0 || event.row >= 8 || event.col < 0 || event.col >= 8) return;
     if (state.isGameOver || state.isBotTurn) return;
 
     ChessMove? targetMove;
@@ -79,23 +81,29 @@ class ChessBloc extends Bloc<ChessEvent, ChessState> {
   }
 
   FutureOr<void> _requestBotMove(RequestBotMove$ChessEvent event, Emitter<ChessState> emit) async {
+    final revision = _roundRevision;
     await Future.delayed(const Duration(milliseconds: 450));
-    if (isClosed) return;
-    if (_engine.isGameOver || _engine.turn != PieceColor.black) return;
+    if (isClosed || emit.isDone || revision != _roundRevision) return;
+    if (_engine.isGameOver || !state.isBotTurn) return;
 
     final move = ChessBot.pickMove(_engine, state.botDifficulty, random: _random);
     if (move != null) _applyMove(move, emit);
   }
 
   FutureOr<void> _selectMode(SelectMode$ChessEvent event, Emitter<ChessState> emit) async {
+    _roundRevision++;
     emit(state.copyWith(mode: event.mode));
+    if (state.isBotTurn && !state.isGameOver) add(const RequestBotMove$ChessEvent());
   }
 
   FutureOr<void> _selectDifficulty(SelectDifficulty$ChessEvent event, Emitter<ChessState> emit) async {
+    _roundRevision++;
     emit(state.copyWith(botDifficulty: event.difficulty));
+    if (state.isBotTurn && !state.isGameOver) add(const RequestBotMove$ChessEvent());
   }
 
   FutureOr<void> _resetGame(ResetGame$ChessEvent event, Emitter<ChessState> emit) async {
+    _roundRevision++;
     _engine.board = ChessEngine.initialBoard();
     _engine.turn = PieceColor.white;
     _engine.rights = const CastlingRights();
@@ -109,7 +117,9 @@ class ChessBloc extends Bloc<ChessEvent, ChessState> {
   void _emitFromEngine(Emitter<ChessState> emit, {(int, int)? selected, List<ChessMove> legalMoves = const []}) {
     emit(
       ChessState(
-        board: [for (final row in _engine.board) [...row]],
+        board: [
+          for (final row in _engine.board) [...row],
+        ],
         turn: _engine.turn,
         mode: state.mode,
         botDifficulty: state.botDifficulty,

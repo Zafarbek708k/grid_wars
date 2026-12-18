@@ -54,13 +54,7 @@ class PlayCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Positioned(
-                    top: 0,
-                    left: 10,
-                    right: 10,
-                    height: 1,
-                    child: ColoredBox(color: Colors.white.withValues(alpha: 0.28)),
-                  ),
+                  Positioned(top: 0, left: 10, right: 10, height: 1, child: ColoredBox(color: Colors.white.withValues(alpha: 0.28))),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(5, 4, 5, 9),
                     child: Column(
@@ -72,7 +66,7 @@ class PlayCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         SizedBox(
-                          height: 27,
+                          height: (MediaQuery.textScalerOf(context).scale(11) * 2.3).clamp(27.0, double.infinity),
                           child: Center(
                             child: Text(
                               item.name,

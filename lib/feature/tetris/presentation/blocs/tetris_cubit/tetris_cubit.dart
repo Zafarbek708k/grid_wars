@@ -22,27 +22,32 @@ class TetrisCubit extends Cubit<TetrisState> {
   /// Called by [TetrisGame] after any action that could change
   /// score/level/lines/next — a no-op once the run has already ended.
   void sync({required int score, required int level, required int lines, required String next}) {
-    if (state.isGameOver) return;
+    if (isClosed || state.isGameOver) return;
     emit(state.copyWith(score: score, level: level, lines: lines, next: next));
   }
 
   void pause() {
-    if (!state.isGameOver) emit(state.copyWith(isPaused: true));
+    if (!isClosed && !state.isGameOver) emit(state.copyWith(isPaused: true));
   }
 
   void resume() {
-    if (!state.isGameOver) emit(state.copyWith(isPaused: false));
+    if (!isClosed && !state.isGameOver) emit(state.copyWith(isPaused: false));
   }
 
   Future<void> gameOver({required int score}) async {
-    final int newBest = max(state.best, score);
-    if (newBest != state.best) {
-      await StorageRepository.putInt(_bestScoreKey, newBest);
-    }
-    unawaited(DailyChallengeService.notifyGameCompleted('tetris'));
-    unawaited(GameStatsService.recordCompletion('tetris', value: score));
+    if (isClosed || state.isGameOver) return;
+    final finalScore = score;
+    final int newBest = max(state.best, finalScore);
+    final bestChanged = newBest != state.best;
+    // End the run synchronously: the render loop must not submit the same
+    // result again while preferences are still being written.
     emit(state.copyWith(score: score, isGameOver: true, best: newBest, isPaused: false));
+    unawaited(DailyChallengeService.notifyGameCompleted('tetris'));
+    unawaited(GameStatsService.recordCompletion('tetris', value: finalScore));
+    if (bestChanged) await StorageRepository.putInt(_bestScoreKey, newBest);
   }
 
-  void reset() => emit(TetrisState(best: state.best));
+  void reset() {
+    if (!isClosed) emit(TetrisState(best: state.best));
+  }
 }

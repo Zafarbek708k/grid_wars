@@ -22,27 +22,32 @@ class BubbleShooterCubit extends Cubit<BubbleShooterState> {
   /// Called by [BubbleShooterGame] after every shot that lands — a no-op
   /// once the run has already ended.
   void sync({required int score, required String current, required String next}) {
-    if (state.isGameOver) return;
+    if (isClosed || state.isGameOver) return;
     emit(state.copyWith(score: score, current: current, next: next));
   }
 
   void pause() {
-    if (!state.isGameOver) emit(state.copyWith(isPaused: true));
+    if (!isClosed && !state.isGameOver) emit(state.copyWith(isPaused: true));
   }
 
   void resume() {
-    if (!state.isGameOver) emit(state.copyWith(isPaused: false));
+    if (!isClosed && !state.isGameOver) emit(state.copyWith(isPaused: false));
   }
 
   Future<void> gameOver({required int score, required bool won}) async {
-    final int newBest = max(state.best, score);
-    if (newBest != state.best) {
-      await StorageRepository.putInt(_bestScoreKey, newBest);
-    }
+    if (isClosed || state.isGameOver) return;
+    final finalScore = score;
+    final int newBest = max(state.best, finalScore);
+    final bestChanged = newBest != state.best;
+    // End the run synchronously: the render loop must not submit the same
+    // result again while preferences are still being written.
+    emit(state.copyWith(score: score, isWin: won, isGameOver: true, best: newBest, isPaused: false));
     unawaited(DailyChallengeService.notifyGameCompleted('bubbleShooter'));
-    unawaited(GameStatsService.recordCompletion('bubbleShooter', value: score));
-    emit(state.copyWith(score: score, isGameOver: true, isWin: won, best: newBest, isPaused: false));
+    unawaited(GameStatsService.recordCompletion('bubbleShooter', value: finalScore));
+    if (bestChanged) await StorageRepository.putInt(_bestScoreKey, newBest);
   }
 
-  void reset() => emit(BubbleShooterState(best: state.best));
+  void reset() {
+    if (!isClosed) emit(BubbleShooterState(best: state.best));
+  }
 }

@@ -33,37 +33,33 @@ class OceanStatsCubit extends Cubit<OceanStatsState> {
     final String value = nickname.trim();
     if (value.isEmpty) return;
     await OceanSweepService.saveNickname(value);
+    if (isClosed) return;
     emit(state.copyWith(nickname: value));
   }
 
   Future<void> submitScore(int score) async {
-    final bool isNew = await OceanSweepService.submitScore(
-      ScoreEntry(nickname: state.nickname, score: score, playedAt: DateTime.now()),
-    );
+    final bool isNew = await OceanSweepService.submitScore(ScoreEntry(nickname: state.nickname, score: score, playedAt: DateTime.now()));
 
     if (score > 0) {
       unawaited(DailyChallengeService.notifyGameCompleted('oceanSweep'));
       unawaited(GameStatsService.recordCompletion('oceanSweep', value: score));
     }
 
-    emit(
-      state.copyWith(
-        highScore: OceanSweepService.highScore,
-        leaderboard: OceanSweepService.leaderboard,
-        lastIsNewHighScore: isNew,
-      ),
-    );
+    if (isClosed) return;
+    emit(state.copyWith(highScore: OceanSweepService.highScore, leaderboard: OceanSweepService.leaderboard, lastIsNewHighScore: isNew));
   }
 
   Future<void> toggleSound() async {
     final bool value = !state.soundEnabled;
     await OceanSweepService.setSoundEnabled(value);
+    if (isClosed) return;
     emit(state.copyWith(soundEnabled: value));
   }
 
   Future<void> toggleVibration() async {
     final bool value = !state.vibrationEnabled;
     await OceanSweepService.setVibrationEnabled(value);
+    if (isClosed) return;
     emit(state.copyWith(vibrationEnabled: value));
   }
 }

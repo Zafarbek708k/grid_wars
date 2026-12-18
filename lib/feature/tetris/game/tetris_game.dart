@@ -34,8 +34,7 @@ class TetrisGame extends FlameGame {
     final double cellSize = math.min(size.x / engine.columns, size.y / engine.rows);
     final double boardWidth = cellSize * engine.columns;
     final double boardHeight = cellSize * engine.rows;
-    board = TetrisBoard(engine: engine, cellSize: cellSize)
-      ..position = Vector2((size.x - boardWidth) / 2, (size.y - boardHeight) / 2);
+    board = TetrisBoard(engine: engine, cellSize: cellSize)..position = Vector2((size.x - boardWidth) / 2, (size.y - boardHeight) / 2);
     await add(board);
     _fitBoard();
     _syncCubit();
@@ -56,45 +55,42 @@ class TetrisGame extends FlameGame {
     board.position.setValues((size.x - width * scale) / 2, (size.y - height * scale) / 2);
   }
 
-  void moveLeft() => _act(engine.moveLeft);
+  void moveLeft() => _act(() => engine.moveLeft());
 
-  void moveRight() => _act(engine.moveRight);
+  void moveRight() => _act(() => engine.moveRight());
 
-  void rotate() => _act(engine.rotate);
+  void rotate() => _act(() => engine.rotate());
 
-  void softDrop() => _act(engine.step);
+  void softDrop() => _act(() => engine.step());
 
-  void hardDrop() => _act(engine.hardDrop);
+  void hardDrop() => _act(() => engine.hardDrop());
 
   void restart() {
+    if (!isLoaded || cubit.isClosed) return;
     engine.reset();
     _stepTimer = 0;
     _syncCubit();
   }
 
   void _act(void Function() action) {
-    if (cubit.state.isGameOver || cubit.state.isPaused) return;
+    if (!isLoaded || cubit.isClosed || cubit.state.isGameOver || cubit.state.isPaused) return;
     action();
     _syncCubit();
   }
 
   void _syncCubit() {
+    if (cubit.isClosed) return;
     if (engine.isGameOver) {
       cubit.gameOver(score: engine.score);
     } else {
-      cubit.sync(
-        score: engine.score,
-        level: engine.level,
-        lines: engine.linesCleared,
-        next: engine.nextType.name.toUpperCase(),
-      );
+      cubit.sync(score: engine.score, level: engine.level, lines: engine.linesCleared, next: engine.nextType.name.toUpperCase());
     }
   }
 
   @override
   void update(double dt) {
     super.update(dt);
-    if (cubit.state.isGameOver || cubit.state.isPaused) return;
+    if (!isLoaded || cubit.isClosed || cubit.state.isGameOver || cubit.state.isPaused) return;
 
     _stepTimer += dt;
     final double interval = config.dropInterval(engine.level);

@@ -24,6 +24,7 @@ class NardBloc extends Bloc<NardEvent, NardState> {
   }
 
   final Random _random;
+  int _roundRevision = 0;
 
   FutureOr<void> _rollDice(RollDice$NardEvent event, Emitter<NardState> emit) {
     if (state.isBotTurn) return null; // human can't roll on the bot's behalf
@@ -55,18 +56,21 @@ class NardBloc extends Bloc<NardEvent, NardState> {
   }
 
   FutureOr<void> _requestBotRoll(RequestBotRoll$NardEvent event, Emitter<NardState> emit) async {
+    final revision = _roundRevision;
     await Future.delayed(const Duration(milliseconds: 700));
-    if (isClosed) return;
+    if (isClosed || emit.isDone || revision != _roundRevision) return;
     if (!state.isBotTurn) return;
 
     _performRoll(emit);
   }
 
   FutureOr<void> _selectMode(SelectMode$NardEvent event, Emitter<NardState> emit) {
+    _roundRevision++;
     emit(NardState(mode: event.mode));
   }
 
   FutureOr<void> _resetGame(ResetGame$NardEvent event, Emitter<NardState> emit) {
+    _roundRevision++;
     emit(NardState(mode: state.mode));
   }
 }

@@ -59,6 +59,7 @@ class _OceanSweepViewState extends State<_OceanSweepView> {
   }
 
   void _startRun() {
+    if (!_game.isLoaded) return;
     _game.reset();
     context.read<OceanSessionCubit>().start();
   }

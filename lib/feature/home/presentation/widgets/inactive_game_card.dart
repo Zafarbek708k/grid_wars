@@ -19,10 +19,7 @@ class InActiveGameCard extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(23),
           gradient: LinearGradient(
-            colors: [
-              Color.alphaBlend(accent.withValues(alpha: 0.13), const Color(0xff243344)),
-              const Color(0xff15202e),
-            ],
+            colors: [Color.alphaBlend(accent.withValues(alpha: 0.13), const Color(0xff243344)), const Color(0xff15202e)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -44,7 +41,7 @@ class InActiveGameCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     SizedBox(
-                      height: 27,
+                      height: (MediaQuery.textScalerOf(context).scale(11) * 2.3).clamp(27.0, double.infinity),
                       child: Center(
                         child: Text(
                           item.name,

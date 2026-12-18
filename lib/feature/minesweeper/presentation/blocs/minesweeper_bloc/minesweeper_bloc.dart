@@ -29,24 +29,15 @@ class MinesweeperBloc extends Bloc<MinesweeperEvent, MinesweeperState> {
   final Random _random;
 
   FutureOr<void> _selectDifficulty(SelectDifficulty$MinesweeperEvent event, Emitter<MinesweeperState> emit) {
-    emit(
-      MinesweeperState(
-        difficulty: event.difficulty,
-        board: MinesweeperEngine.emptyBoard(event.difficulty.rows, event.difficulty.cols),
-      ),
-    );
+    emit(MinesweeperState(difficulty: event.difficulty, board: MinesweeperEngine.emptyBoard(event.difficulty.rows, event.difficulty.cols)));
   }
 
   FutureOr<void> _resetGame(ResetGame$MinesweeperEvent event, Emitter<MinesweeperState> emit) {
-    emit(
-      MinesweeperState(
-        difficulty: state.difficulty,
-        board: MinesweeperEngine.emptyBoard(state.difficulty.rows, state.difficulty.cols),
-      ),
-    );
+    emit(MinesweeperState(difficulty: state.difficulty, board: MinesweeperEngine.emptyBoard(state.difficulty.rows, state.difficulty.cols)));
   }
 
   FutureOr<void> _revealCell(RevealCell$MinesweeperEvent event, Emitter<MinesweeperState> emit) {
+    if (!_isInBounds(event.row, event.col)) return null;
     if (state.isGameOver || state.isWin) return null;
 
     final cell = state.board[event.row][event.col];
@@ -83,6 +74,7 @@ class MinesweeperBloc extends Bloc<MinesweeperEvent, MinesweeperState> {
   }
 
   FutureOr<void> _toggleFlag(ToggleFlag$MinesweeperEvent event, Emitter<MinesweeperState> emit) {
+    if (!_isInBounds(event.row, event.col)) return null;
     if (state.isGameOver || state.isWin) return null;
 
     final cell = state.board[event.row][event.col];
@@ -92,6 +84,8 @@ class MinesweeperBloc extends Bloc<MinesweeperEvent, MinesweeperState> {
     board[event.row][event.col].isFlagged = !board[event.row][event.col].isFlagged;
     emit(state.copyWith(board: board));
   }
+
+  bool _isInBounds(int row, int col) => row >= 0 && row < state.board.length && col >= 0 && col < state.board[row].length;
 
   List<List<MineCell>> _copyBoard(List<List<MineCell>> board) {
     return board

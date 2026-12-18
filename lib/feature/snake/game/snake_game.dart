@@ -53,9 +53,13 @@ class SnakeGame extends FlameGame {
     board.position.setValues((size.x - width * scale) / 2, (size.y - height * scale) / 2);
   }
 
-  void changeDirection(Direction direction) => engine.setDirection(direction);
+  void changeDirection(Direction direction) {
+    if (!isLoaded || cubit.isClosed) return;
+    engine.setDirection(direction);
+  }
 
   void restart() {
+    if (!isLoaded || cubit.isClosed) return;
     engine.reset();
     _stepTimer = 0;
   }
@@ -63,7 +67,7 @@ class SnakeGame extends FlameGame {
   @override
   void update(double dt) {
     super.update(dt);
-    if (cubit.state.isGameOver || cubit.state.isPaused) return;
+    if (!isLoaded || cubit.isClosed || cubit.state.isGameOver || cubit.state.isPaused) return;
 
     _stepTimer += dt;
     final double interval = config.stepInterval(cubit.state.score);

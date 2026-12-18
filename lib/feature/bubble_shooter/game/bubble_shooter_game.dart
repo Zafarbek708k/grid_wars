@@ -64,6 +64,7 @@ class BubbleShooterGame extends FlameGame {
   /// Updates the aim direction toward [scenePosition], clamped so the
   /// player can never aim sideways or downward.
   void updateAim(Vector2 scenePosition) {
+    if (!isLoaded || cubit.isClosed) return;
     if (projectilePosition != null || cubit.state.isGameOver || cubit.state.isPaused) return;
     final Vector2 dir = scenePosition - shooterPosition;
     if (dir.length < 1) return;
@@ -76,6 +77,7 @@ class BubbleShooterGame extends FlameGame {
   void clearAim() => aimDirection = null;
 
   void fire() {
+    if (!isLoaded || cubit.isClosed) return;
     if (aimDirection == null || projectilePosition != null) return;
     if (cubit.state.isGameOver || cubit.state.isPaused) return;
     projectilePosition = shooterPosition.clone();
@@ -84,6 +86,7 @@ class BubbleShooterGame extends FlameGame {
   }
 
   void restart() {
+    if (!isLoaded || cubit.isClosed) return;
     engine.reset();
     projectilePosition = null;
     _projectileVelocity = null;
@@ -94,7 +97,7 @@ class BubbleShooterGame extends FlameGame {
   @override
   void update(double dt) {
     super.update(dt);
-    if (cubit.state.isGameOver || cubit.state.isPaused) return;
+    if (!isLoaded || cubit.isClosed || cubit.state.isGameOver || cubit.state.isPaused) return;
 
     final Vector2? pos = projectilePosition;
     final Vector2? vel = _projectileVelocity;
@@ -134,6 +137,8 @@ class BubbleShooterGame extends FlameGame {
 
   void _land(Vector2 pos) {
     var (row, col) = layout.nearestCell(pos.x, pos.y);
+    row = row.clamp(0, engine.rows - 1);
+    col = col.clamp(0, engine.columns - 1);
     if (engine.grid[row][col] != null) {
       final empty = engine.neighborsOf(row, col).where((c) => engine.grid[c.$1][c.$2] == null);
       if (empty.isNotEmpty) (row, col) = empty.first;
@@ -145,6 +150,7 @@ class BubbleShooterGame extends FlameGame {
   }
 
   void _syncCubit() {
+    if (cubit.isClosed) return;
     if (engine.isGameOver || engine.isWin) {
       cubit.gameOver(score: engine.score, won: engine.isWin);
     } else {

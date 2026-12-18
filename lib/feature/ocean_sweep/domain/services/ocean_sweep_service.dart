@@ -34,6 +34,10 @@ class OceanSweepService {
       // Corrupted data: clear it rather than crash the app on every launch.
       StorageRepository.deleteString(_leaderboardKey);
       return const [];
+    } on TypeError {
+      // Valid JSON can still contain a different shape or invalid field types.
+      // Keep the saved value recoverable, but never crash the leaderboard UI.
+      return const [];
     }
   }
 

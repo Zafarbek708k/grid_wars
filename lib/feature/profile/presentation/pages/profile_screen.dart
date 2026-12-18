@@ -26,8 +26,7 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  static const String _playStoreUrl =
-      'https://play.google.com/store/apps/details?id=com.karimov.gridwars.grid_wars&pcampaignid=web_share';
+  static const String _playStoreUrl = 'https://play.google.com/store/apps/details?id=com.karimov.gridwars.grid_wars&pcampaignid=web_share';
 
   Future<void> _shareApp(BuildContext context) async {
     final RenderBox? box = context.findRenderObject() as RenderBox?;
@@ -43,6 +42,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScreen(
+      appBarHorizontalPadding: 0,
       title: LocaleKeys.profileScreen.tr(),
       icon: Icons.person_rounded,
       accent: const Color(0xFFB498FF),

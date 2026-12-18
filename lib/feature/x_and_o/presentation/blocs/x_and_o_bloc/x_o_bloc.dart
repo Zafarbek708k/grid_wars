@@ -26,8 +26,10 @@ class XOBloc extends Bloc<XOEvent, XOState> {
   }
 
   final Random _random;
+  int _roundRevision = 0;
 
   FutureOr<void> _tab(TabEvent event, Emitter<XOState> emit) async {
+    if (event.index < 0 || event.index >= state.board.length) return;
     if (state.isGameOver || !state.board[event.index].isEmpty) return;
     if (state.isBotTurn) return; // human can't move on the bot's behalf
 
@@ -42,9 +44,7 @@ class XOBloc extends Bloc<XOEvent, XOState> {
     if (winResult != null) {
       unawaited(DailyChallengeService.notifyGameCompleted('ticTacToe'));
       unawaited(GameStatsService.recordCompletion('ticTacToe'));
-      emit(
-        state.copyWith(board: newBoard, winner: winResult['winner'], isGameOver: true, winningLine: winResult['line']),
-      );
+      emit(state.copyWith(board: newBoard, winner: winResult['winner'], isGameOver: true, winningLine: winResult['line']));
     } else if (!newBoard.contains(GameItemTypeEnum.empty)) {
       emit(state.copyWith(board: newBoard, winner: "Draw", isGameOver: true));
     } else {
@@ -58,8 +58,9 @@ class XOBloc extends Bloc<XOEvent, XOState> {
   }
 
   FutureOr<void> _requestBotMove(RequestBotMove$XOEvent event, Emitter<XOState> emit) async {
+    final revision = _roundRevision;
     await Future.delayed(const Duration(milliseconds: 450));
-    if (isClosed) return;
+    if (isClosed || emit.isDone || revision != _roundRevision) return;
     if (state.isGameOver || !state.isBotTurn) return;
 
     final move = TicTacToeBot.pickMove(state.board, state.botDifficulty, random: _random);
@@ -67,14 +68,17 @@ class XOBloc extends Bloc<XOEvent, XOState> {
   }
 
   FutureOr<void> _selectMode(SelectMode$XOEvent event, Emitter<XOState> emit) async {
+    _roundRevision++;
     emit(XOState(mode: event.mode, botDifficulty: state.botDifficulty));
   }
 
   FutureOr<void> _selectDifficulty(SelectDifficulty$XOEvent event, Emitter<XOState> emit) async {
+    _roundRevision++;
     emit(XOState(mode: state.mode, botDifficulty: event.difficulty));
   }
 
   FutureOr<void> _resetGame(ResetGameEvent event, Emitter<XOState> emit) async {
+    _roundRevision++;
     emit(XOState(mode: state.mode, botDifficulty: state.botDifficulty));
   }
 

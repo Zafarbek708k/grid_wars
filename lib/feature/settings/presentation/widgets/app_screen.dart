@@ -11,6 +11,7 @@ class AppScreen extends StatelessWidget {
     required this.body,
     this.icon = Icons.sports_esports_rounded,
     this.accent = const Color(0xFF73DFFF),
+    this.appBarHorizontalPadding = 10,
   });
 
   final String title;
@@ -18,12 +19,13 @@ class AppScreen extends StatelessWidget {
   final Widget body;
   final IconData icon;
   final Color accent;
+  final double appBarHorizontalPadding;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF101D2B),
-      appBar: CustomAppBar(title: title, actions: appBarActions, icon: icon, accent: accent),
+      appBar: CustomAppBar(title: title, actions: appBarActions, icon: icon, accent: accent, horizontalPadding: appBarHorizontalPadding),
       body: DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(

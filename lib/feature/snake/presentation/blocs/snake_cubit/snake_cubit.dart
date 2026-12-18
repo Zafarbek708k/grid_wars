@@ -19,25 +19,32 @@ class SnakeCubit extends Cubit<SnakeState> {
 
   static const String _bestScoreKey = 'snake_best_score';
 
-  void eat() => emit(state.copyWith(score: state.score + 1));
+  void eat() {
+    if (!isClosed && !state.isGameOver) emit(state.copyWith(score: state.score + 1));
+  }
 
   void pause() {
-    if (!state.isGameOver) emit(state.copyWith(isPaused: true));
+    if (!isClosed && !state.isGameOver) emit(state.copyWith(isPaused: true));
   }
 
   void resume() {
-    if (!state.isGameOver) emit(state.copyWith(isPaused: false));
+    if (!isClosed && !state.isGameOver) emit(state.copyWith(isPaused: false));
   }
 
   Future<void> gameOver() async {
-    final int newBest = max(state.best, state.score);
-    if (newBest != state.best) {
-      await StorageRepository.putInt(_bestScoreKey, newBest);
-    }
-    unawaited(DailyChallengeService.notifyGameCompleted('snake'));
-    unawaited(GameStatsService.recordCompletion('snake', value: state.score));
+    if (isClosed || state.isGameOver) return;
+    final finalScore = state.score;
+    final int newBest = max(state.best, finalScore);
+    final bestChanged = newBest != state.best;
+    // End the run synchronously: the render loop must not submit the same
+    // result again while preferences are still being written.
     emit(state.copyWith(isGameOver: true, best: newBest, isPaused: false));
+    unawaited(DailyChallengeService.notifyGameCompleted('snake'));
+    unawaited(GameStatsService.recordCompletion('snake', value: finalScore));
+    if (bestChanged) await StorageRepository.putInt(_bestScoreKey, newBest);
   }
 
-  void reset() => emit(SnakeState(best: state.best));
+  void reset() {
+    if (!isClosed) emit(SnakeState(best: state.best));
+  }
 }

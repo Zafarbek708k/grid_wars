@@ -1,15 +1,11 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:grid_wars/core/constants/locale_keys.dart';
 import 'package:grid_wars/core/enums/home_screen_apps.dart';
-import 'package:grid_wars/core/extensions/context_extension.dart';
 import 'package:grid_wars/core/router/app_router.dart';
-import 'package:grid_wars/feature/daily_challenge/presentation/widgets/daily_challenge_teaser.dart';
 import 'package:grid_wars/feature/home/presentation/widgets/inactive_game_card.dart';
 import 'package:grid_wars/feature/home/presentation/widgets/play_card.dart';
-import 'package:grid_wars/feature/navigation/presentation/blocs/navigator_cubit.dart';
 import 'package:grid_wars/feature/settings/presentation/widgets/app_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -42,74 +38,43 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final activeGames = _activeGames.where((entry) => entry.$1.isActive).toList(growable: false);
-    final List<HomeScreenApps> inactiveGames = HomeScreenApps.values.where((e) => !e.isActive).toList();
+    final inactiveGames = HomeScreenApps.values.where((game) => !game.isActive).toList(growable: false);
 
     return AppScreen(
+      appBarHorizontalPadding: 0,
       title: LocaleKeys.homeScreen.tr(),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 10),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12.0),
-              child: BlocBuilder<BottomNavigationBarCubit, BottomNavigationBarState>(
-                builder: (context, _) =>
-                    DailyChallengeTeaser(onTap: () => context.read<BottomNavigationBarCubit>().changeIndex(1)),
-              ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          const columns = 3;
+          const spacing = 12.0;
+          final tileWidth = (constraints.maxWidth - 24 - spacing * (columns - 1)) / columns;
+          final scaler = MediaQuery.textScalerOf(context);
+          final extraLabelHeight = (scaler.scale(11) * 2.3 - 27).clamp(0.0, double.infinity);
+          final extraBadgeHeight = (scaler.scale(9) - 9).clamp(0.0, double.infinity);
+          return GridView.builder(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 160),
+            itemCount: activeGames.length + inactiveGames.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              mainAxisSpacing: spacing,
+              crossAxisSpacing: spacing,
+              mainAxisExtent: tileWidth / .86 + extraLabelHeight + extraBadgeHeight,
             ),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12.0),
-              child: Text(LocaleKeys.playNow.tr(), style: context.textTheme.bodyMedium),
-            ),
-            const SizedBox(height: 12),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 12.0),
-              itemCount: activeGames.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 0.86,
-              ),
-              itemBuilder: (context, index) {
-                final (item, route) = activeGames[index];
-                return PlayCard(
-                  onTap: () async {
-                    await Navigator.of(context, rootNavigator: true).pushNamed(route);
-                    if (mounted) setState(() {});
-                  },
-                  item: item,
-                );
-              },
-            ),
-            if (inactiveGames.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                child: Text(LocaleKeys.comingSoon.tr(), style: context.textTheme.bodyMedium),
-              ),
-              const SizedBox(height: 12),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                itemCount: inactiveGames.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: 0.86,
-                ),
-                itemBuilder: (context, index) => InActiveGameCard(item: inactiveGames[index]),
-              ),
-            ],
-            const SizedBox(height: 160),
-          ],
-        ),
+            itemBuilder: (context, index) {
+              if (index >= activeGames.length) {
+                return InActiveGameCard(item: inactiveGames[index - activeGames.length]);
+              }
+              final (item, route) = activeGames[index];
+              return PlayCard(
+                item: item,
+                onTap: () async {
+                  await Navigator.of(context, rootNavigator: true).pushNamed(route);
+                  if (mounted) setState(() {});
+                },
+              );
+            },
+          );
+        },
       ),
     );
   }
