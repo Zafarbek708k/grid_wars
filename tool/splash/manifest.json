@@ -1,0 +1,56 @@
+[
+  {
+    "file": "assets/images/splash_arena.webp",
+    "size": [
+      960,
+      960
+    ],
+    "bytes": 130010,
+    "sha256": "1a3b8578d180413ff6ad4b9151752abbba47aa04e62998d4563ede850a88d27c"
+  },
+  {
+    "file": "android/app/src/main/res/drawable-xxxhdpi/launch_emblem.webp",
+    "size": [
+      576,
+      576
+    ],
+    "bytes": 49208,
+    "sha256": "fe07eb1715646d039e832c9c1793d0233601bb3ec8e0f667938d15ef7b7053c2"
+  },
+  {
+    "file": "android/app/src/main/res/drawable-nodpi/splash_icon.webp",
+    "size": [
+      768,
+      768
+    ],
+    "bytes": 30572,
+    "sha256": "53d511767891dabdf8868c279b967369ddf0a94780da171a1dc7b26b771d8c2d"
+  },
+  {
+    "file": "ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage.png",
+    "size": [
+      160,
+      160
+    ],
+    "bytes": 44081,
+    "sha256": "09de0febb81610394cfe1a1e9b2227388a0b3e999e9f07ced052c510888a9c92"
+  },
+  {
+    "file": "ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage@2x.png",
+    "size": [
+      320,
+      320
+    ],
+    "bytes": 144362,
+    "sha256": "c7c609ba01b34ad2d50c19c1b009cf1f5d6f54677360545822f6d48f64017726"
+  },
+  {
+    "file": "ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage@3x.png",
+    "size": [
+      480,
+      480
+    ],
+    "bytes": 294148,
+    "sha256": "8da919a281eb3b0ead813c29ce050e4df911af5a5e4d35bcd5e0c00796725fc2"
+  }
+]

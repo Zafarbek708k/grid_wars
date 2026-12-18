@@ -1,0 +1,103 @@
+{
+  "size": 320,
+  "format": "webp",
+  "games": {
+    "farmstead": {
+      "label": "Farmstead",
+      "file": "farmstead.webp",
+      "bytes": 26906,
+      "sha256": "0a59913862cfb7934dab991c5ccc62826f6e3a3d625b8021534d37747bfc3b7f"
+    },
+    "mario2D": {
+      "label": "Super Platformer",
+      "file": "mario2D.webp",
+      "bytes": 26476,
+      "sha256": "99905d8f8fa7a2084cb3db7a3f1c2e61914345e84f0902feb4a03162b9ecf0dc"
+    },
+    "ticTacToe": {
+      "label": "Tic Tac Toe",
+      "file": "ticTacToe.webp",
+      "bytes": 23424,
+      "sha256": "af880a205dde794aa19787ea3284e383b878da2fc2747fbf658b8fd35755eba5"
+    },
+    "fifteenPuzzle": {
+      "label": "15 Puzzle",
+      "file": "fifteenPuzzle.webp",
+      "bytes": 25016,
+      "sha256": "ea2a1f06995aa764b544693f99dc4608ebfa629e592b8626363b80c9804235b8"
+    },
+    "chess": {
+      "label": "Chess",
+      "file": "chess.webp",
+      "bytes": 21706,
+      "sha256": "cb156ff3d3c0cf2060c8a6e0f913b119a3da581494d1c2b7e505b6e3fa61e99f"
+    },
+    "sudoku": {
+      "label": "Sudoku",
+      "file": "sudoku.webp",
+      "bytes": 29488,
+      "sha256": "2ab6104441ce4cb8bb9463d4927829a880e23a776429ab8f6b1b6669290754b9"
+    },
+    "math": {
+      "label": "Mental",
+      "file": "math.webp",
+      "bytes": 33790,
+      "sha256": "f45d34582643673096947782428a47c7d6d1a7d6169f626ab2221267069d5366"
+    },
+    "nard": {
+      "label": "Nard",
+      "file": "nard.webp",
+      "bytes": 20030,
+      "sha256": "f5b221c4e4b22163e7f8520027f889058ad60388116bb0e0bc467fd2f6f48d30"
+    },
+    "wordSearch": {
+      "label": "Word Search",
+      "file": "wordSearch.webp",
+      "bytes": 26052,
+      "sha256": "e2fae979ff3097c19311e906361ff4f9f88188804c13a822d282bc99c921a74d"
+    },
+    "game2048": {
+      "label": "2048",
+      "file": "game2048.webp",
+      "bytes": 20688,
+      "sha256": "bb9cb35008fe341076c80c5b14743584e53d9f60b8a504a3d9c689a3e318a7dc"
+    },
+    "minesweeper": {
+      "label": "Minesweeper",
+      "file": "minesweeper.webp",
+      "bytes": 19396,
+      "sha256": "4202ea428f07e1aa84c35a533ddd225a2471bdb805118593f74d7f2427924688"
+    },
+    "oceanSweep": {
+      "label": "Ocean Sweep",
+      "file": "oceanSweep.webp",
+      "bytes": 34282,
+      "sha256": "1fdff0eeab84fc7031b4bd50c17c324fe2b5d53d989b63bf91076889694e77c5"
+    },
+    "snake": {
+      "label": "Snake",
+      "file": "snake.webp",
+      "bytes": 22832,
+      "sha256": "bf7054bb842b449bcaa0aa52892c1c657ec49def6cdc069837fe0adf46eba7d0"
+    },
+    "hangman": {
+      "label": "Hangman",
+      "file": "hangman.webp",
+      "bytes": 23020,
+      "sha256": "f92105417f5f4e83d55a5ccbd4b337626dafa4b99c4126ee4cdfe13c08d74951"
+    },
+    "tetris": {
+      "label": "Tetris",
+      "file": "tetris.webp",
+      "bytes": 19844,
+      "sha256": "80109f54deedcc66b9b6c9c38e0d19a0bc8cfbc68a0eaf36f785071fba8c5afd"
+    },
+    "bubbleShooter": {
+      "label": "Bubble Shooter",
+      "file": "bubbleShooter.webp",
+      "bytes": 19308,
+      "sha256": "8847fa57bcb25b05208300cdc7156d7513ddc702b70216f4b07c142160da03fc"
+    }
+  },
+  "totalBytes": 392258
+}

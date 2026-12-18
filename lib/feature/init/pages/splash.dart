@@ -1,10 +1,16 @@
-import 'dart:ui';
+import 'dart:async';
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
-import 'package:grid_wars/core/constants/app_colors.dart';
-import 'package:grid_wars/core/constants/app_icons.dart';
-import 'package:grid_wars/feature/game/presentation/pages/x_and_o.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import 'package:grid_wars/core/constants/locale_keys.dart';
+import 'package:grid_wars/feature/init/widgets/splash_atmosphere.dart';
+import 'package:grid_wars/feature/init/widgets/splash_brand.dart';
+import 'package:grid_wars/feature/init/widgets/splash_hero.dart';
+import 'package:grid_wars/feature/navigation/main_navigation.dart';
+import 'package:grid_wars/feature/settings/presentation/blocs/app_config_bloc/app_config_bloc.dart';
 
 class Splash extends StatefulWidget {
   const Splash({super.key});
@@ -14,88 +20,112 @@ class Splash extends StatefulWidget {
 }
 
 class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _scale;
+  late final AnimationController _intro;
+  Timer? _navigationTimer;
+  bool _started = false;
+  bool _reduceMotion = false;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: const Duration(seconds: 2))..forward();
-    _scale = CurvedAnimation(parent: _controller, curve: Curves.easeOutBack);
-    _navigate();
-  }
-
-  Future<void> _navigate() async {
-    await Future.delayed(const Duration(seconds: 2));
-    if (mounted) {
-      Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const XAndO()), (_) => false);
-    }
+    // Resolving the lazy provider starts its existing initialization once.
+    context.read<AppConfigBloc>();
+    _intro = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+    _navigationTimer = Timer(const Duration(milliseconds: 2600), _openLibrary);
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-          ),
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (_reduceMotion) {
+      _intro.value = 1;
+    } else if (!_started) {
+      _intro.forward();
+    }
+    _started = true;
+  }
 
-          BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-            child: Container(color: AppColors.black.withValues(alpha: 0.1)),
-          ),
-
-          ScaleTransition(
-            scale: _scale,
-            child: Container(
-              padding: const EdgeInsets.all(40),
-              decoration: BoxDecoration(
-                color: AppColors.white.withValues(alpha: 0.08),
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.white.withValues(alpha: 0.2), width: 2),
-                boxShadow: [BoxShadow(color: AppColors.cyan.withValues(alpha: 0.6), blurRadius: 40, spreadRadius: 5)],
-              ),
-              child: SvgPicture.asset(
-                AppIcons.x, // X icon
-                width: 150,
-                height: 150,
-                colorFilter: const ColorFilter.mode(AppColors.cyan, BlendMode.srcIn),
-              ),
-            ),
-          ),
-
-          /// APP NAME (BOTTOM FADE)
-          Positioned(
-            bottom: 60,
-            child: FadeTransition(
-              opacity: _scale,
-              child: Text(
-                "Tic Tac Toe",
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.2,
-                  color: AppColors.white.withValues(alpha: 0.85),
-                ),
-              ),
-            ),
-          ),
-        ],
+  void _openLibrary() {
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      PageRouteBuilder<void>(
+        transitionDuration: _reduceMotion ? Duration.zero : const Duration(milliseconds: 450),
+        pageBuilder: (context, animation, secondaryAnimation) => const MainNavigation(),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          return FadeTransition(
+            opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+            child: child,
+          );
+        },
       ),
+      (_) => false,
     );
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _navigationTimer?.cancel();
+    _intro.dispose();
     super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: const Color(0xFF080F1F),
+      ),
+      child: Scaffold(
+        backgroundColor: const Color(0xFF080F1F),
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: RepaintBoundary(child: CustomPaint(painter: SplashAtmosphere(_intro))),
+            ),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                child: Column(
+                  children: [
+                    Text(
+                      LocaleKeys.splashEyebrow.tr(),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFF80B6C8),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 2.3,
+                      ),
+                    ),
+                    Expanded(
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: SizedBox(
+                            width: 352,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SplashHero(progress: _intro),
+                                const SizedBox(height: 12),
+                                SplashBrand(progress: _intro),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SplashFooter(progress: _intro),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

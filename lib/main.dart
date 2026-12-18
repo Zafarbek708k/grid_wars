@@ -1,55 +1,24 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'package:grid_wars/core/theme/dark.dart';
-import 'package:grid_wars/core/theme/light.dart';
-import 'package:grid_wars/feature/game/presentation/blocs/x_o_bloc.dart';
-import 'package:grid_wars/feature/game/presentation/pages/x_and_o.dart';
-import 'package:grid_wars/feature/init/pages/splash.dart';
-import 'package:grid_wars/feature/settings/blocs/app_setting_bloc/app_setting_bloc.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
-void main() async {
-  // WidgetsFlutterBinding.ensureInitialized();
+import 'package:grid_wars/core/service/storage_service.dart';
+import 'package:grid_wars/core/widgets/app_scope.dart';
+import 'package:grid_wars/core/widgets/grid_wars_game.dart';
+import 'package:grid_wars/firebase_options.dart';
 
-  runZonedGuarded(
-    () {
-      runApp(const MyApp());
-    },
-    (error, path) {
-      debugPrint("Error: $error\nPath: $path\n\n");
-    },
-  );
-}
+void main() {
+  runZonedGuarded(() async {
+    WidgetsFlutterBinding.ensureInitialized();
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+    await EasyLocalization.ensureInitialized();
+    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+    await StorageRepository.getInstance();
+    FirebaseAnalytics analytics = FirebaseAnalytics.instance;
 
-  @override
-  Widget build(BuildContext context) {
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider(create: (context) => AppSettingBloc()),
-        BlocProvider(create: (context) => XOBloc()),
-      ],
-      child: BlocBuilder<AppSettingBloc, AppSettingState>(
-        buildWhen: (o, n) {
-          final locale = n.locale != o.locale;
-          final theme = n.selectedTheme != o.selectedTheme;
-          return locale || theme;
-        },
-        builder: (context, state) {
-          return MaterialApp(
-            title: 'Grid Wars',
-            debugShowCheckedModeBanner: kDebugMode,
-            darkTheme: Dark.theme(),
-            theme: Light.theme(),
-            themeMode: state.selectedTheme,
-            home: const Splash(),
-          );
-        },
-      ),
-    );
-  }
+    runApp(GridWarsAppScope(child: GridWarsGame(analytics: analytics)));
+  }, (error, path) => debugPrint("Error: $error\nPath: $path\n\n"));
 }
