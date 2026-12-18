@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 
 import 'package:grid_wars/core/constants/locale_keys.dart';
 import 'package:grid_wars/core/widgets/arcade_surface.dart';
-import 'package:grid_wars/core/widgets/buttons/arcade_pressable.dart';
+import 'package:grid_wars/core/widgets/buttons/clay_button.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   const CustomAppBar({
@@ -47,13 +47,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
           leadingWidth: 64,
           leading: Center(
             child: canGoBack
-                ? Tooltip(
-                    message: MaterialLocalizations.of(context).backButtonTooltip,
-                    child: ArcadePressable(
-                      onTap: () => Navigator.of(context).maybePop(),
-                      child: ArcadeBadge(icon: Icons.arrow_back_rounded, color: accent, size: 44),
-                    ),
-                  )
+                ? ClayBackButton(onTap: () => Navigator.of(context).maybePop(), color: accent)
                 : ExcludeSemantics(
                     child: ArcadeBadge(icon: icon, color: accent, size: 44),
                   ),

@@ -1,216 +1,242 @@
+import 'dart:math' as math;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
-import 'package:grid_wars/core/constants/app_colors.dart';
-import 'package:grid_wars/core/constants/game_accent_colors.dart';
 import 'package:grid_wars/core/constants/locale_keys.dart';
-import 'package:grid_wars/core/enums/home_screen_apps.dart';
-import 'package:grid_wars/core/extensions/context_extension.dart';
-import 'package:grid_wars/core/widgets/buttons/animated_button.dart';
 import 'package:grid_wars/core/widgets/buttons/clay_button.dart';
-import 'package:grid_wars/feature/puzzle15/presentation/blocs/puzzle15_bloc/puzzle15_bloc.dart';
+import '../blocs/puzzle15_bloc/puzzle15_bloc.dart';
+import '../widgets/puzzle15_board.dart';
+import '../widgets/puzzle15_result_dialog.dart';
+import '../widgets/puzzle15_style.dart';
 
 class Puzzle15 extends StatelessWidget {
   const Puzzle15({super.key});
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        centerTitle: true,
-        elevation: 0,
-        backgroundColor: AppColors.white.withValues(alpha: 0.1),
-        automaticallyImplyLeading: true,
-        title: Text(
-          '15 Puzzle',
-          style: context.textTheme.bodyLarge?.copyWith(color: context.themeExtension.whiteToCyan, fontWeight: FontWeight.w900),
-        ),
-        leading: ClayIconButton(
-          icon: Icons.arrow_back_ios_new_rounded,
-          onTap: () => Navigator.of(context).pop(),
-          color: gameAccentColor(HomeScreenApps.fifteenPuzzle),
-        ),
+  void _result(BuildContext context, Puzzle15State state) {
+    final bloc = context.read<Puzzle15Bloc>();
+    final pageNavigator = Navigator.of(context);
+    showDialog<void>(
+      context: context,
+      useRootNavigator: false,
+      barrierDismissible: false,
+      builder: (dialogContext) => Puzzle15ResultDialog(
+        moves: state.moves,
+        seconds: state.elapsedSeconds,
+        onReplay: () {
+          Navigator.of(dialogContext).pop();
+          if (!bloc.isClosed) bloc.add(const ResetGame$Puzzle15Event());
+        },
+        onHome: () {
+          Navigator.of(dialogContext).pop();
+          pageNavigator.pop();
+        },
       ),
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-        child: SafeArea(
-          child: BlocConsumer<Puzzle15Bloc, Puzzle15State>(
-            listener: (context, state) {
-              if (state.isSolved) {
-                final bloc = context.read<Puzzle15Bloc>();
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (_) => BlocProvider.value(
-                    value: bloc,
-                    child: _WinDialog(moves: state.moves, seconds: state.elapsedSeconds),
-                  ),
-                );
-              }
-            },
-            builder: (context, state) {
-              return Column(
-                children: [
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [4, 5, 6].map((size) {
-                      final bool isSelected = state.size == size;
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        child: AnimatedButton(
-                          onTap: () => context.read<Puzzle15Bloc>().add(SelectSize$Puzzle15Event(size: size)),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: isSelected ? Colors.cyanAccent.withValues(alpha: 0.2) : Colors.white.withValues(alpha: 0.05),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: isSelected ? Colors.cyanAccent : Colors.white24, width: 1.5),
-                            ),
-                            child: Text(
-                              '${size}x$size',
-                              style: TextStyle(
-                                color: isSelected ? Colors.cyanAccent : Colors.white70,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'MOVES: ${state.moves}',
-                    style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, letterSpacing: 1.0),
-                  ),
-                  const SizedBox(height: 12),
-                  Expanded(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: AspectRatio(
-                          aspectRatio: 1,
-                          child: GridView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: state.tiles.length,
-                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: state.size,
-                              crossAxisSpacing: 4,
-                              mainAxisSpacing: 4,
-                            ),
-                            itemBuilder: (context, index) {
-                              final int value = state.tiles[index];
-                              if (value == 0) return const SizedBox.shrink();
+    );
+  }
 
-                              return AnimatedButton(
-                                onTap: () => context.read<Puzzle15Bloc>().add(TapTile$Puzzle15Event(index: index)),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF2e3552),
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: context.themeExtension.whiteToCyan, width: 2),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    '$value',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: state.size <= 4 ? 26 : (state.size == 5 ? 20 : 16),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFF1C3331),
+    body: Puzzle15Background(
+      child: SafeArea(
+        child: Column(
+          children: [
+            SizedBox(
+              height: 52,
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 52,
+                    child: ClayBackButton(onTap: () => Navigator.of(context).pop(), color: const Color(0xFF458F7D)),
+                  ),
+                  const Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '15 Puzzle',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: puzzleCream, fontSize: 20, fontWeight: FontWeight.w900),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 80),
+                  const SizedBox(width: 52),
                 ],
-              );
-            },
-          ),
+              ),
+            ),
+            Expanded(
+              child: BlocConsumer<Puzzle15Bloc, Puzzle15State>(
+                listenWhen: (previous, current) => !previous.isSolved && current.isSolved,
+                listener: _result,
+                builder: (context, state) {
+                  if (state.tiles.isEmpty) return const SizedBox.shrink();
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      final wide = constraints.maxWidth >= 680 && constraints.maxWidth > constraints.maxHeight;
+                      final width = math.min(constraints.maxWidth - 32, wide ? 940.0 : 460.0);
+                      final board = Puzzle15Board(
+                        state: state,
+                        onTap: (index) => context.read<Puzzle15Bloc>().add(TapTile$Puzzle15Event(index: index)),
+                      );
+                      return SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 26),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: width),
+                            child: wide
+                                ? Row(
+                                    crossAxisAlignment: CrossAxisAlignment.center,
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            _details(context, state),
+                                            const SizedBox(height: 20),
+                                            _actions(context),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 28),
+                                      SizedBox(
+                                        width: math.min(width * .5, math.max(230, constraints.maxHeight - 40)),
+                                        child: board,
+                                      ),
+                                    ],
+                                  )
+                                : Column(
+                                    children: [
+                                      _details(context, state),
+                                      const SizedBox(height: 24),
+                                      board,
+                                      const SizedBox(height: 20),
+                                      _actions(context),
+                                    ],
+                                  ),
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: ClayResetButton(
-        onTap: () => context.read<Puzzle15Bloc>().add(const ResetGame$Puzzle15Event()),
-        label: LocaleKeys.resetGame.tr(),
-        color: gameAccentColor(HomeScreenApps.fifteenPuzzle),
-      ),
-    );
-  }
-}
+    ),
+  );
 
-class _WinDialog extends StatelessWidget {
-  final int moves;
-  final int seconds;
-
-  const _WinDialog({required this.moves, required this.seconds});
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: SizedBox(
-        height: 220,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: const LinearGradient(
-              colors: [Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+  Widget _details(BuildContext context, Puzzle15State state) {
+    final correct = state.tiles.asMap().entries.where((e) => e.value != 0 && e.value == e.key + 1).length;
+    final total = state.tiles.length - 1;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Image.asset(
+              'assets/images/game_cards/fifteenPuzzle.webp',
+              width: 82,
+              height: 82,
+              cacheWidth: 256,
+              excludeFromSemantics: true,
             ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(LocaleKeys.youWin.tr(), style: const TextStyle(fontSize: 24, color: Colors.white, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Text('$moves moves • ${seconds}s', style: const TextStyle(color: Colors.white70, fontSize: 14)),
-              const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ClayButton(
-                    compact: true,
-                    icon: Icons.replay_rounded,
-                    color: gameAccentColor(HomeScreenApps.fifteenPuzzle),
-                    label: LocaleKeys.playAgain.tr(),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      context.read<Puzzle15Bloc>().add(const ResetGame$Puzzle15Event());
-                    },
+                  Text(
+                    'puzzle15Ui.tagline'.tr(),
+                    style: const TextStyle(color: puzzleCream, fontSize: 19, fontWeight: FontWeight.w900, height: 1.25),
                   ),
-                  ClayButton(
-                    compact: true,
-                    icon: Icons.home_rounded,
-                    color: AppColors.grey,
-                    label: LocaleKeys.backToHome.tr(),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      Navigator.of(context).pop();
-                    },
+                  const SizedBox(height: 6),
+                  Text(
+                    'puzzle15Ui.subtitle'.tr(),
+                    style: const TextStyle(color: Color(0xFFACC6B6), fontSize: 12, height: 1.4),
                   ),
                 ],
               ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            for (final size in [4, 5, 6]) ...[
+              if (size != 4) const SizedBox(width: 10),
+              Expanded(child: _sizeChoice(context, size, state.size == size)),
             ],
+          ],
+        ),
+        const SizedBox(height: 18),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Puzzle15Stat(label: 'puzzle15Ui.moves'.tr(), value: '${state.moves}'),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Puzzle15Stat(label: 'puzzle15Ui.placed'.tr(), value: '$correct / $total'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: LinearProgressIndicator(
+            value: correct / total,
+            minHeight: 6,
+            backgroundColor: const Color(0xFF102B29),
+            color: puzzleTeal,
+            semanticsLabel: 'puzzle15Ui.placed'.tr(),
+            semanticsValue: '$correct / $total',
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _sizeChoice(BuildContext context, int size, bool selected) => Semantics(
+    button: true,
+    selected: selected,
+    child: Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => context.read<Puzzle15Bloc>().add(SelectSize$Puzzle15Event(size: size)),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+          decoration: puzzleSurface(radius: 14, wood: selected),
+          child: Text(
+            '$size × $size',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: selected ? const Color(0xFF56351F) : puzzleCream,
+              fontSize: 14,
+              fontWeight: FontWeight.w900,
+            ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+
+  Widget _actions(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(
+        'puzzle15Ui.hint'.tr(),
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Color(0xFFACC6B6), fontSize: 12, height: 1.5),
+      ),
+      const SizedBox(height: 16),
+      Puzzle15Action(
+        label: LocaleKeys.resetGame.tr(),
+        icon: Icons.shuffle_rounded,
+        onTap: () => context.read<Puzzle15Bloc>().add(const ResetGame$Puzzle15Event()),
+      ),
+    ],
+  );
 }

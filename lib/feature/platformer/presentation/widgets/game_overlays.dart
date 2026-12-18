@@ -7,12 +7,7 @@ class PauseOverlay extends StatelessWidget {
   final VoidCallback onRestart;
   final VoidCallback onExit;
 
-  const PauseOverlay({
-    super.key,
-    required this.onResume,
-    required this.onRestart,
-    required this.onExit,
-  });
+  const PauseOverlay({super.key, required this.onResume, required this.onRestart, required this.onExit});
 
   @override
   Widget build(BuildContext context) {
@@ -23,6 +18,8 @@ class PauseOverlay extends StatelessWidget {
       actions: [
         ClayButton(
           compact: true,
+          expand: true,
+          wrapLabel: true,
           label: 'RESUME',
           icon: Icons.play_arrow_rounded,
           color: Colors.cyanAccent,
@@ -30,6 +27,8 @@ class PauseOverlay extends StatelessWidget {
         ),
         ClayButton(
           compact: true,
+          expand: true,
+          wrapLabel: true,
           label: 'RESTART',
           icon: Icons.replay_rounded,
           color: Colors.amberAccent,
@@ -37,6 +36,8 @@ class PauseOverlay extends StatelessWidget {
         ),
         ClayButton(
           compact: true,
+          expand: true,
+          wrapLabel: true,
           label: 'QUIT',
           icon: Icons.exit_to_app_rounded,
           color: Colors.redAccent,
@@ -52,12 +53,7 @@ class GameOverOverlay extends StatelessWidget {
   final VoidCallback onRestart;
   final VoidCallback onExit;
 
-  const GameOverOverlay({
-    super.key,
-    required this.score,
-    required this.onRestart,
-    required this.onExit,
-  });
+  const GameOverOverlay({super.key, required this.score, required this.onRestart, required this.onExit});
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +65,8 @@ class GameOverOverlay extends StatelessWidget {
       actions: [
         ClayButton(
           compact: true,
+          expand: true,
+          wrapLabel: true,
           label: 'TRY AGAIN',
           icon: Icons.replay_rounded,
           color: Colors.greenAccent,
@@ -76,6 +74,8 @@ class GameOverOverlay extends StatelessWidget {
         ),
         ClayButton(
           compact: true,
+          expand: true,
+          wrapLabel: true,
           label: 'EXIT TO MENU',
           icon: Icons.home_rounded,
           color: Colors.blueGrey,
@@ -115,6 +115,8 @@ class LevelCompleteOverlay extends StatelessWidget {
         if (!isLastLevel)
           ClayButton(
             compact: true,
+            expand: true,
+            wrapLabel: true,
             label: 'NEXT LEVEL',
             icon: Icons.arrow_forward_rounded,
             color: Colors.amberAccent,
@@ -122,6 +124,8 @@ class LevelCompleteOverlay extends StatelessWidget {
           ),
         ClayButton(
           compact: true,
+          expand: true,
+          wrapLabel: true,
           label: 'REPLAY',
           icon: Icons.replay_rounded,
           color: Colors.cyanAccent,
@@ -129,6 +133,8 @@ class LevelCompleteOverlay extends StatelessWidget {
         ),
         ClayButton(
           compact: true,
+          expand: true,
+          wrapLabel: true,
           label: 'EXIT',
           icon: Icons.home_rounded,
           color: Colors.blueGrey,
@@ -156,58 +162,51 @@ class _BaseModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return ColoredBox(
       color: Colors.black87,
-      alignment: Alignment.center,
-      child: Container(
-        width: 380,
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: const Color(0xFF0F1E2E),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: accentColor, width: 2.5),
-          boxShadow: [
-            BoxShadow(
-              color: accentColor.withValues(alpha: 0.4),
-              blurRadius: 25,
-              spreadRadius: 3,
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 54, color: accentColor),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              style: TextStyle(
-                color: accentColor,
-                fontSize: 24,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 2.0,
-              ),
-            ),
-            if (subtitle != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                subtitle!,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.0,
+      child: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 380),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0F1E2E),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: accentColor, width: 2),
+                  boxShadow: [BoxShadow(color: accentColor.withValues(alpha: .25), blurRadius: 20)],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 48, color: accentColor),
+                    const SizedBox(height: 12),
+                    Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: accentColor, fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: 1),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        subtitle!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                    for (var index = 0; index < actions.length; index++) ...[
+                      if (index > 0) const SizedBox(height: 12),
+                      actions[index],
+                    ],
+                  ],
                 ),
               ),
-            ],
-            const SizedBox(height: 20),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 10,
-              runSpacing: 10,
-              children: actions,
             ),
-          ],
+          ),
         ),
       ),
     );

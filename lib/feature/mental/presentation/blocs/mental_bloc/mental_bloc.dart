@@ -32,11 +32,13 @@ class MentalBloc extends Bloc<MentalEvent, MentalState> {
   final _random = Random();
 
   void _initialData(InitialData$MentalEvent event, Emitter<MentalState> emit) {
+    _stopTimer();
     List<MentalQuestion> questions = List.generate(10, (_) => _generateMathQuestion());
 
     emit(state.copyWith(currentQuestionIndex: 0, correctAnswerCount: 0, questions: questions, timer: 10));
 
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (isClosed || state.isGameOver) return;
       if (state.timer > 0) {
         add(const StartTimer$MentalEvent());
       } else {
@@ -50,6 +52,7 @@ class MentalBloc extends Bloc<MentalEvent, MentalState> {
   }
 
   void _selectAnswer(SelectAnswer$MentalEvent event, Emitter<MentalState> emit) {
+    if (state.isGameOver || state.isResult) return;
     if (state.questions[state.currentQuestionIndex].answers[event.answerIndex].isCorrect) {
       if ((state.currentQuestionIndex + 2) % 10 == 0) add(const UpdateQuestions$MentalEvent());
 
@@ -78,6 +81,7 @@ class MentalBloc extends Bloc<MentalEvent, MentalState> {
   }
 
   Future<void> _gameOver(GameOver$MentalEvent event, Emitter<MentalState> emit) async {
+    if (state.isGameOver) return;
     if (state.correctAnswerCount >= 10) {
       unawaited(DailyChallengeService.notifyGameCompleted('math'));
     }
@@ -89,6 +93,7 @@ class MentalBloc extends Bloc<MentalEvent, MentalState> {
 
     await Future.delayed(Duration(seconds: 2));
 
+    if (isClosed || emit.isDone || !state.isGameOver) return;
     emit(state.copyWith(isResult: true));
   }
 

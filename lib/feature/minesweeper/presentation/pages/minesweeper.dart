@@ -1,14 +1,11 @@
+import 'package:grid_wars/core/widgets/game_scene/game_scene.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:grid_wars/core/constants/app_colors.dart';
-import 'package:grid_wars/core/constants/game_accent_colors.dart';
 import 'package:grid_wars/core/constants/locale_keys.dart';
 import 'package:grid_wars/core/enums/home_screen_apps.dart';
-import 'package:grid_wars/core/extensions/context_extension.dart';
 import 'package:grid_wars/core/widgets/buttons/animated_button.dart';
-import 'package:grid_wars/core/widgets/buttons/clay_button.dart';
 import 'package:grid_wars/feature/minesweeper/presentation/blocs/minesweeper_bloc/minesweeper_bloc.dart';
 
 class Minesweeper extends StatelessWidget {
@@ -16,138 +13,131 @@ class Minesweeper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        centerTitle: true,
-        elevation: 0,
-        backgroundColor: AppColors.white.withValues(alpha: 0.1),
-        automaticallyImplyLeading: true,
-        title: Text(
-          'Minesweeper',
-          style: context.textTheme.bodyLarge?.copyWith(color: context.themeExtension.whiteToCyan, fontWeight: FontWeight.w900),
-        ),
-        leading: ClayIconButton(
-          icon: Icons.arrow_back_ios_new_rounded,
-          onTap: () => Navigator.of(context).pop(),
-          color: gameAccentColor(HomeScreenApps.minesweeper),
-        ),
-      ),
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-        child: SafeArea(
-          child: BlocConsumer<MinesweeperBloc, MinesweeperState>(
-            listener: (context, state) {
-              if (state.isWin) {
-                final bloc = context.read<MinesweeperBloc>();
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (_) => BlocProvider.value(value: bloc, child: const _ResultDialog(isWin: true)),
-                );
-              } else if (state.isGameOver) {
-                final bloc = context.read<MinesweeperBloc>();
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (_) => BlocProvider.value(value: bloc, child: const _ResultDialog(isWin: false)),
-                );
-              }
-            },
-            builder: (context, state) {
-              if (state.board.isEmpty) return const SizedBox.shrink();
+    return GameScene(
+      game: HomeScreenApps.minesweeper,
+      minBodyHeight: 560,
+      body: BlocConsumer<MinesweeperBloc, MinesweeperState>(
+        listenWhen: (p, c) => (!p.isWin && c.isWin) || (!p.isGameOver && c.isGameOver),
+        listener: (context, state) {
+          if (state.isWin) {
+            final bloc = context.read<MinesweeperBloc>();
+            showDialog(
+              context: context,
+              useRootNavigator: false,
+              barrierDismissible: false,
+              builder: (_) => BlocProvider.value(value: bloc, child: const _ResultDialog(isWin: true)),
+            );
+          } else if (state.isGameOver) {
+            final bloc = context.read<MinesweeperBloc>();
+            showDialog(
+              context: context,
+              useRootNavigator: false,
+              barrierDismissible: false,
+              builder: (_) => BlocProvider.value(value: bloc, child: const _ResultDialog(isWin: false)),
+            );
+          }
+        },
+        builder: (context, state) {
+          if (state.board.isEmpty) return const SizedBox.shrink();
 
-              return Column(
-                children: [
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: MinesweeperDifficulty.values.map((difficulty) {
-                      final bool isSelected = state.difficulty == difficulty;
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        child: AnimatedButton(
-                          onTap: () => context.read<MinesweeperBloc>().add(SelectDifficulty$MinesweeperEvent(difficulty: difficulty)),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: isSelected ? Colors.cyanAccent.withValues(alpha: 0.2) : Colors.white.withValues(alpha: 0.05),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: isSelected ? Colors.cyanAccent : Colors.white24, width: 1.5),
-                            ),
-                            child: Text(
-                              difficulty.label,
-                              style: TextStyle(
-                                color: isSelected ? Colors.cyanAccent : Colors.white70,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.flag, color: Colors.redAccent, size: 16),
-                      const SizedBox(width: 6),
-                      Text(
-                        '${state.difficulty.mineCount - state.flaggedCount}',
-                        style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700),
+          return Column(
+            children: [
+              const SizedBox(height: 8),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: MinesweeperDifficulty.values.map((difficulty) {
+                  final bool isSelected = state.difficulty == difficulty;
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: AnimatedButton(
+                      onTap: () => context.read<MinesweeperBloc>().add(
+                        SelectDifficulty$MinesweeperEvent(difficulty: difficulty),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Expanded(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: AspectRatio(
-                          aspectRatio: 1,
-                          child: GridView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: state.difficulty.rows * state.difficulty.cols,
-                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: state.difficulty.cols, crossAxisSpacing: 1, mainAxisSpacing: 1),
-                            itemBuilder: (context, index) {
-                              final int row = index ~/ state.difficulty.cols;
-                              final int col = index % state.difficulty.cols;
-                              return _CellWidget(
-                                cell: state.board[row][col],
-                                onTap: () => context.read<MinesweeperBloc>().add(RevealCell$MinesweeperEvent(row: row, col: col)),
-                                onLongPress: () => context.read<MinesweeperBloc>().add(ToggleFlag$MinesweeperEvent(row: row, col: col)),
-                              );
-                            },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        decoration: GamePalette.forGame(HomeScreenApps.minesweeper).tile(
+                          color: isSelected
+                              ? GamePalette.forGame(HomeScreenApps.minesweeper).accent.withValues(alpha: 0.2)
+                              : Colors.white.withValues(alpha: 0.05),
+                          border: Border.all(
+                            color: isSelected ? GamePalette.forGame(HomeScreenApps.minesweeper).accent : Colors.white24,
+                            width: 1.5,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          'gameUi.${difficulty.name}'.tr(),
+                          style: TextStyle(
+                            color: isSelected ? GamePalette.forGame(HomeScreenApps.minesweeper).accent : Colors.white70,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
                           ),
                         ),
                       ),
                     ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.flag, color: Colors.redAccent, size: 16),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${state.difficulty.mineCount - state.flaggedCount}',
+                    style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700),
                   ),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: Text('Tap to reveal • Long-press to flag', style: TextStyle(color: Colors.white38, fontSize: 12)),
-                  ),
-                  const SizedBox(height: 70),
                 ],
-              );
-            },
-          ),
-        ),
+              ),
+              const SizedBox(height: 10),
+              Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: AspectRatio(
+                      aspectRatio: 1,
+                      child: GridView.builder(
+                        padding: EdgeInsets.zero,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: state.difficulty.rows * state.difficulty.cols,
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: state.difficulty.cols,
+                          crossAxisSpacing: 1,
+                          mainAxisSpacing: 1,
+                        ),
+                        itemBuilder: (context, index) {
+                          final int row = index ~/ state.difficulty.cols;
+                          final int col = index % state.difficulty.cols;
+                          return _CellWidget(
+                            cell: state.board[row][col],
+                            onTap: () =>
+                                context.read<MinesweeperBloc>().add(RevealCell$MinesweeperEvent(row: row, col: col)),
+                            onLongPress: () =>
+                                context.read<MinesweeperBloc>().add(ToggleFlag$MinesweeperEvent(row: row, col: col)),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Text('gameUi.mineHint'.tr(), style: TextStyle(color: Colors.white38, fontSize: 12)),
+              ),
+              const SizedBox(height: 12),
+            ],
+          );
+        },
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: ClayResetButton(
-        onTap: () => context.read<MinesweeperBloc>().add(const ResetGame$MinesweeperEvent()),
+      footer: GameAction(
+        game: HomeScreenApps.minesweeper,
         label: LocaleKeys.resetGame.tr(),
-        color: gameAccentColor(HomeScreenApps.minesweeper),
+        onTap: () => context.read<MinesweeperBloc>().add(const ResetGame$MinesweeperEvent()),
       ),
     );
   }
@@ -162,14 +152,14 @@ class _CellWidget extends StatelessWidget {
 
   static const List<Color> _numberColors = [
     Colors.transparent,
-    Colors.lightBlueAccent,
-    Colors.lightGreenAccent,
-    Colors.redAccent,
-    Colors.purpleAccent,
-    Colors.orangeAccent,
-    Colors.cyanAccent,
-    Colors.white,
-    Colors.white54,
+    Color(0xFF25579C),
+    Color(0xFF38652A),
+    Color(0xFFB03832),
+    Color(0xFF70419B),
+    Color(0xFF93471F),
+    Color(0xFF237C82),
+    Color(0xFF252F2D),
+    Color(0xFF6A7166),
   ];
 
   @override
@@ -178,8 +168,8 @@ class _CellWidget extends StatelessWidget {
       onTap: onTap,
       onLongPress: onLongPress,
       child: Container(
-        decoration: BoxDecoration(
-          color: cell.isRevealed ? Colors.white.withValues(alpha: 0.06) : Colors.white.withValues(alpha: 0.14),
+        decoration: GamePalette.forGame(HomeScreenApps.minesweeper).tile(
+          color: cell.isRevealed ? const Color(0xFFE8E5BF) : const Color(0xFF8EB44B),
           borderRadius: BorderRadius.circular(3),
         ),
         alignment: Alignment.center,
@@ -191,12 +181,18 @@ class _CellWidget extends StatelessWidget {
             ? const Icon(Icons.brightness_1, color: Colors.black87, size: 12)
             : cell.adjacentMines == 0
             ? null
-            : Text(
-                '${cell.adjacentMines}',
-                style: TextStyle(
-                  color: _numberColors[cell.adjacentMines.clamp(0, 8)],
-                  fontWeight: FontWeight.w900,
-                  fontSize: 12,
+            : FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Padding(
+                  padding: const EdgeInsets.all(2),
+                  child: Text(
+                    '${cell.adjacentMines}',
+                    style: TextStyle(
+                      color: _numberColors[cell.adjacentMines.clamp(0, 8)],
+                      fontWeight: FontWeight.w900,
+                      fontSize: 12,
+                    ),
+                  ),
                 ),
               ),
       ),
@@ -211,56 +207,14 @@ class _ResultDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: SizedBox(
-        height: 190,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: const LinearGradient(
-              colors: [Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                isWin ? LocaleKeys.youWin.tr() : 'BOOM!',
-                style: const TextStyle(fontSize: 24, color: Colors.white, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  ClayButton(
-                    compact: true,
-                    icon: Icons.replay_rounded,
-                    color: gameAccentColor(HomeScreenApps.minesweeper),
-                    label: LocaleKeys.playAgain.tr(),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      context.read<MinesweeperBloc>().add(const ResetGame$MinesweeperEvent());
-                    },
-                  ),
-                  ClayButton(
-                    compact: true,
-                    icon: Icons.home_rounded,
-                    color: AppColors.grey,
-                    label: LocaleKeys.backToHome.tr(),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      Navigator.of(context).pop();
-                    },
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+    return GameResultDialog(
+      game: HomeScreenApps.minesweeper,
+      title: (isWin ? LocaleKeys.youWin : LocaleKeys.gameOver).tr(),
+      details: [],
+      onReplay: () {
+        Navigator.of(context).pop();
+        context.read<MinesweeperBloc>().add(const ResetGame$MinesweeperEvent());
+      },
     );
   }
 }

@@ -1,73 +1,84 @@
 import 'package:flutter/material.dart';
-
 import 'package:grid_wars/core/constants/game_accent_colors.dart';
 import 'package:grid_wars/core/enums/home_screen_apps.dart';
 import 'package:grid_wars/core/widgets/buttons/clay_button.dart';
-import 'package:grid_wars/feature/ocean_sweep/presentation/blocs/ocean_session_cubit/ocean_session_cubit.dart';
+import '../blocs/ocean_session_cubit/ocean_session_cubit.dart';
 
-/// Score/level/shield readout shown while a run is in progress, plus the
-/// pause button. Everything but the pause button is non-interactive, so
-/// drag gestures still reach the diver underneath.
+/// Readouts wrap within the space left by the always-visible pause control.
+/// IgnorePointer keeps all decorative areas transparent to swimming gestures.
 class HudOverlay extends StatelessWidget {
   const HudOverlay({super.key, required this.state, required this.onPause});
-
   final OceanSessionState state;
   final VoidCallback onPause;
 
   @override
-  Widget build(BuildContext context) {
-    return SafeArea(
+  Widget build(BuildContext context) => SafeArea(
+    child: Align(
+      alignment: Alignment.topCenter,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _Pill(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.recycling, color: Colors.white, size: 18),
-                  const SizedBox(width: 6),
-                  Text('${state.score}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
-                  const SizedBox(width: 10),
-                  Text('Lv.${state.level}', style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 13)),
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            if (state.hasShield)
-              _Pill(
-                color: const Color(0xFF26C6DA),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+            Expanded(
+              child: IgnorePointer(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
                   children: [
-                    const Icon(Icons.shield, color: Colors.white, size: 16),
-                    const SizedBox(width: 4),
-                    Text('${state.shieldSecondsLeft}s', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+                    _Pill(icon: Icons.recycling, label: '${state.score}'),
+                    _Pill(label: 'Lv. ${state.level}'),
+                    if (state.hasShield)
+                      _Pill(icon: Icons.shield, label: '${state.shieldSecondsLeft}s', color: const Color(0xFF26C6DA)),
                   ],
                 ),
               ),
-            const Spacer(),
-            ClayIconButton(icon: Icons.pause, onTap: onPause, color: gameAccentColor(HomeScreenApps.oceanSweep)),
+            ),
+            const SizedBox(width: 8),
+            SizedBox.square(
+              dimension: 44,
+              child: Center(
+                child: ClayIconButton(
+                  icon: Icons.pause,
+                  onTap: onPause,
+                  color: gameAccentColor(HomeScreenApps.oceanSweep),
+                  size: 36,
+                  iconSize: 20,
+                ),
+              ),
+            ),
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _Pill extends StatelessWidget {
-  const _Pill({required this.child, this.color});
-
-  final Widget child;
+  const _Pill({required this.label, this.icon, this.color});
+  final String label;
+  final IconData? icon;
   final Color? color;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(color: (color ?? Colors.black).withValues(alpha: 0.45), borderRadius: BorderRadius.circular(16)),
-      child: child,
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    decoration: BoxDecoration(
+      color: (color ?? Colors.black).withValues(alpha: .45),
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icon != null) ...[Icon(icon, size: 17, color: Colors.white), const SizedBox(width: 5)],
+        Flexible(
+          child: Text(
+            label,
+            softWrap: true,
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14),
+          ),
+        ),
+      ],
+    ),
+  );
 }

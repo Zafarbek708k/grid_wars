@@ -1,271 +1,190 @@
+import 'dart:math' as math;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
-import 'package:grid_wars/core/constants/app_colors.dart';
-import 'package:grid_wars/core/constants/game_accent_colors.dart';
 import 'package:grid_wars/core/constants/locale_keys.dart';
-import 'package:grid_wars/core/enums/home_screen_apps.dart';
-import 'package:grid_wars/core/extensions/context_extension.dart';
 import 'package:grid_wars/core/widgets/buttons/clay_button.dart';
-import 'package:grid_wars/feature/game_2048/presentation/blocs/game2048_bloc/game2048_bloc.dart';
+import '../blocs/game2048_bloc/game2048_bloc.dart';
+import '../widgets/game2048_board.dart';
+import '../widgets/game2048_result_dialog.dart';
+import '../widgets/game2048_style.dart';
 
 class Game2048 extends StatelessWidget {
   const Game2048({super.key});
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        centerTitle: true,
-        elevation: 0,
-        backgroundColor: AppColors.white.withValues(alpha: 0.1),
-        automaticallyImplyLeading: true,
-        title: Text(
-          '2048',
-          style: context.textTheme.bodyLarge?.copyWith(color: context.themeExtension.whiteToCyan, fontWeight: FontWeight.w900),
-        ),
-        leading: ClayIconButton(
-          icon: Icons.arrow_back_ios_new_rounded,
-          onTap: () => Navigator.of(context).pop(),
-          color: gameAccentColor(HomeScreenApps.game2048),
-        ),
+  void _result(BuildContext context, Game2048State state) {
+    final bloc = context.read<Game2048Bloc>();
+    final pageNavigator = Navigator.of(context);
+    showDialog<void>(
+      context: context,
+      useRootNavigator: false,
+      barrierDismissible: false,
+      builder: (dialogContext) => Game2048ResultDialog(
+        won: state.hasWon && !state.isGameOver,
+        score: state.score,
+        best: state.best,
+        onReplay: () {
+          Navigator.of(dialogContext).pop();
+          if (!bloc.isClosed) bloc.add(const NewGame$Game2048Event());
+        },
+        onHome: () {
+          Navigator.of(dialogContext).pop();
+          pageNavigator.pop();
+        },
       ),
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-        child: SafeArea(
-          child: BlocConsumer<Game2048Bloc, Game2048State>(
-            listener: (context, state) {
-              if (state.hasWon) {
-                final bloc = context.read<Game2048Bloc>();
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (_) => BlocProvider.value(
-                    value: bloc,
-                    child: _ResultDialog(title: LocaleKeys.youWin.tr(), score: state.score),
-                  ),
-                );
-              } else if (state.isGameOver) {
-                final bloc = context.read<Game2048Bloc>();
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (_) => BlocProvider.value(value: bloc, child: _ResultDialog(title: 'GAME OVER', score: state.score)),
-                );
-              }
-            },
-            builder: (context, state) {
-              if (state.board.isEmpty) return const SizedBox.shrink();
+    );
+  }
 
-              return GestureDetector(
-                onVerticalDragEnd: (details) {
-                  final double? velocity = details.primaryVelocity;
-                  if (velocity == null || velocity.abs() < 100) return;
-                  context.read<Game2048Bloc>().add(
-                    Move$Game2048Event(direction: velocity > 0 ? SwipeDirection.down : SwipeDirection.up),
-                  );
-                },
-                onHorizontalDragEnd: (details) {
-                  final double? velocity = details.primaryVelocity;
-                  if (velocity == null || velocity.abs() < 100) return;
-                  context.read<Game2048Bloc>().add(
-                    Move$Game2048Event(direction: velocity > 0 ? SwipeDirection.right : SwipeDirection.left),
-                  );
-                },
-                child: Column(
-                  children: [
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _StatChip(label: 'SCORE', value: '${state.score}'),
-                        const SizedBox(width: 16),
-                        _StatChip(label: 'BEST', value: '${state.best}'),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Expanded(
-                      child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: AspectRatio(
-                            aspectRatio: 1,
-                            child: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF0B1620),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: Colors.white24),
-                              ),
-                              child: GridView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                itemCount: 16,
-                                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 4,
-                                  crossAxisSpacing: 6,
-                                  mainAxisSpacing: 6,
-                                ),
-                                itemBuilder: (context, index) {
-                                  final int value = state.board[index ~/ 4][index % 4];
-                                  return _Tile(value: value);
-                                },
-                              ),
-                            ),
-                          ),
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFF241D27),
+    body: Game2048Background(
+      child: SafeArea(
+        child: Column(
+          children: [
+            SizedBox(
+              height: 52,
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 52,
+                    child: ClayBackButton(onTap: () => Navigator.of(context).pop(), color: const Color(0xFFB67B42)),
+                  ),
+                  const Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '2048',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Color(0xFFFFE8BB),
+                          fontSize: 21,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 2,
                         ),
                       ),
                     ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8),
-                      child: Text('Swipe to move tiles', style: TextStyle(color: Colors.white38, fontSize: 12)),
-                    ),
-                    const SizedBox(height: 70),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: ClayResetButton(
-        onTap: () => context.read<Game2048Bloc>().add(const NewGame$Game2048Event()),
-        label: LocaleKeys.resetGame.tr(),
-        color: gameAccentColor(HomeScreenApps.game2048),
-      ),
-    );
-  }
-}
-
-class _StatChip extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _StatChip({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.white24),
-      ),
-      child: Column(
-        children: [
-          Text(label, style: const TextStyle(color: Colors.white54, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.0)),
-          Text(value, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
-        ],
-      ),
-    );
-  }
-}
-
-class _Tile extends StatelessWidget {
-  final int value;
-
-  const _Tile({required this.value});
-
-  static const Map<int, Color> _colors = {
-    2: Color(0xFFEEE4DA),
-    4: Color(0xFFEDE0C8),
-    8: Color(0xFFF2B179),
-    16: Color(0xFFF59563),
-    32: Color(0xFFF67C5F),
-    64: Color(0xFFF65E3B),
-    128: Color(0xFFEDCF72),
-    256: Color(0xFFEDCC61),
-    512: Color(0xFFEDC850),
-    1024: Color(0xFFEDC53F),
-    2048: Color(0xFFEDC22E),
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final Color background = value == 0 ? Colors.white.withValues(alpha: 0.05) : (_colors[value] ?? const Color(0xFF3C3A32));
-    final Color textColor = value <= 4 ? const Color(0xFF6b6355) : Colors.white;
-
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
-      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(8)),
-      alignment: Alignment.center,
-      child: value == 0
-          ? null
-          : Text(
-              '$value',
-              style: TextStyle(color: textColor, fontWeight: FontWeight.w900, fontSize: value >= 1024 ? 18 : 22),
-            ),
-    );
-  }
-}
-
-class _ResultDialog extends StatelessWidget {
-  final String title;
-  final int score;
-
-  const _ResultDialog({required this.title, required this.score});
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: SizedBox(
-        height: 200,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: const LinearGradient(
-              colors: [Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(title, style: const TextStyle(fontSize: 24, color: Colors.white, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Text('SCORE: $score', style: const TextStyle(color: Colors.white70, fontSize: 14)),
-              const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  ClayButton(
-                    compact: true,
-                    icon: Icons.replay_rounded,
-                    color: gameAccentColor(HomeScreenApps.game2048),
-                    label: LocaleKeys.playAgain.tr(),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      context.read<Game2048Bloc>().add(const NewGame$Game2048Event());
-                    },
                   ),
-                  ClayButton(
-                    compact: true,
-                    icon: Icons.home_rounded,
-                    color: AppColors.grey,
-                    label: LocaleKeys.backToHome.tr(),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      Navigator.of(context).pop();
-                    },
-                  ),
+                  const SizedBox(width: 52),
                 ],
               ),
-            ],
-          ),
+            ),
+            Expanded(
+              child: BlocConsumer<Game2048Bloc, Game2048State>(
+                listenWhen: (previous, current) =>
+                    (!previous.hasWon && current.hasWon) || (!previous.isGameOver && current.isGameOver),
+                listener: _result,
+                builder: (context, state) {
+                  if (state.board.isEmpty) return const SizedBox.shrink();
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      final wide = constraints.maxWidth >= 650 && constraints.maxWidth > constraints.maxHeight;
+                      final maxWidth = math.min(constraints.maxWidth - 32, wide ? 880.0 : 440.0);
+                      final details = _details(context, state, wide);
+                      final board = Game2048Board(
+                        board: state.board,
+                        onMove: (direction) =>
+                            context.read<Game2048Bloc>().add(Move$Game2048Event(direction: direction)),
+                      );
+                      return SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: maxWidth),
+                            child: wide
+                                ? Row(
+                                    crossAxisAlignment: CrossAxisAlignment.center,
+                                    children: [
+                                      Expanded(child: details),
+                                      const SizedBox(width: 28),
+                                      SizedBox(
+                                        width: math.min(maxWidth * .52, math.max(190, constraints.maxHeight - 40)),
+                                        child: board,
+                                      ),
+                                    ],
+                                  )
+                                : Column(
+                                    children: [
+                                      details,
+                                      const SizedBox(height: 24),
+                                      board,
+                                      const SizedBox(height: 18),
+                                      _hint(),
+                                      const SizedBox(height: 20),
+                                      _reset(context),
+                                    ],
+                                  ),
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
+
+  Widget _details(BuildContext context, Game2048State state, bool wide) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Row(
+        children: [
+          Image.asset(
+            'assets/images/game_cards/game2048.webp',
+            width: 86,
+            height: 86,
+            cacheWidth: 256,
+            excludeFromSemantics: true,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'game2048Ui.tagline'.tr(),
+                  style: const TextStyle(color: game2048Gold, fontSize: 18, fontWeight: FontWeight.w900, height: 1.3),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'game2048Ui.subtitle'.tr(),
+                  style: const TextStyle(color: Color(0xFFD2B79D), fontSize: 12, height: 1.4),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 15),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Game2048Stat(label: LocaleKeys.score.tr(), value: state.score),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Game2048Stat(label: 'game2048Ui.best'.tr(), value: state.best, best: true),
+          ),
+        ],
+      ),
+      if (wide) ...[const SizedBox(height: 24), _hint(), const SizedBox(height: 20), _reset(context)],
+    ],
+  );
+
+  Widget _hint() => Text(
+    'game2048Ui.hint'.tr(),
+    textAlign: TextAlign.center,
+    style: const TextStyle(color: Color(0xFFC9AF96), fontSize: 12, height: 1.5),
+  );
+
+  Widget _reset(BuildContext context) => Game2048Action(
+    label: LocaleKeys.resetGame.tr(),
+    icon: Icons.refresh_rounded,
+    onTap: () => context.read<Game2048Bloc>().add(const NewGame$Game2048Event()),
+  );
 }

@@ -1,3 +1,4 @@
+import 'dart:ui' show Color;
 import 'dart:math' as math;
 
 import 'package:flame/game.dart';
@@ -14,6 +15,9 @@ import 'package:grid_wars/feature/tetris/presentation/blocs/tetris_cubit/tetris_
 /// gravity or player input) and relays the outcome.
 class TetrisGame extends FlameGame {
   TetrisGame({required this.cubit});
+
+  @override
+  Color backgroundColor() => const Color(0xFF1C2440);
 
   final TetrisCubit cubit;
   final TetrisConfig config = const TetrisConfig();
@@ -33,7 +37,23 @@ class TetrisGame extends FlameGame {
     board = TetrisBoard(engine: engine, cellSize: cellSize)
       ..position = Vector2((size.x - boardWidth) / 2, (size.y - boardHeight) / 2);
     await add(board);
+    _fitBoard();
     _syncCubit();
+  }
+
+  @override
+  void onGameResize(Vector2 size) {
+    super.onGameResize(size);
+    if (isLoaded) _fitBoard();
+  }
+
+  void _fitBoard() {
+    if (size.x <= 0 || size.y <= 0 || board.cellSize <= 0) return;
+    final width = engine.columns * board.cellSize;
+    final height = engine.rows * board.cellSize;
+    final scale = math.min(size.x / width, size.y / height);
+    board.scale.setAll(scale);
+    board.position.setValues((size.x - width * scale) / 2, (size.y - height * scale) / 2);
   }
 
   void moveLeft() => _act(engine.moveLeft);
@@ -62,7 +82,12 @@ class TetrisGame extends FlameGame {
     if (engine.isGameOver) {
       cubit.gameOver(score: engine.score);
     } else {
-      cubit.sync(score: engine.score, level: engine.level, lines: engine.linesCleared, next: engine.nextType.name.toUpperCase());
+      cubit.sync(
+        score: engine.score,
+        level: engine.level,
+        lines: engine.linesCleared,
+        next: engine.nextType.name.toUpperCase(),
+      );
     }
   }
 

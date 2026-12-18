@@ -11,8 +11,7 @@ class MathText extends StatelessWidget {
   Widget build(BuildContext context) {
     final numbers = question.split(' ');
 
-    TextStyle highlightStyle(String number) =>
-        TextStyle(color: number == highlight ? color : null);
+    TextStyle highlightStyle(String number) => TextStyle(color: number == highlight ? color : null);
 
     return Text.rich(
       TextSpan(

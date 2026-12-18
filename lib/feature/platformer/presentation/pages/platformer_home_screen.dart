@@ -1,8 +1,10 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:grid_wars/core/enums/home_screen_apps.dart';
-import 'package:grid_wars/core/constants/game_accent_colors.dart';
+import 'package:grid_wars/core/widgets/buttons/arcade_pressable.dart';
 import 'package:grid_wars/core/widgets/buttons/clay_button.dart';
-import 'package:grid_wars/feature/platformer/presentation/pages/platformer_game_page.dart';
+import 'package:grid_wars/feature/platformer/data/levels/levels.dart';
+import '../widgets/platformer_intro_scene.dart';
+import 'platformer_game_page.dart';
 
 class PlatformerHomeScreen extends StatelessWidget {
   const PlatformerHomeScreen({super.key});
@@ -10,171 +12,77 @@ class PlatformerHomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
+      backgroundColor: const Color(0xFF091F2C),
+      body: DecoratedBox(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF144956), Color(0xFF0C2938), Color(0xFF081823)],
           ),
         ),
         child: SafeArea(
-          child: Stack(
+          child: Column(
             children: [
-              // Back Button to GridArena
-              Positioned(
-                top: 12,
-                left: 16,
-                child: ClayButton(
-                  compact: true,
-                  icon: Icons.arrow_back_ios_new_rounded,
-                  label: 'MAIN MENU',
-                  color: gameAccentColor(HomeScreenApps.mario2D),
-                  onTap: () => Navigator.of(context).pop(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 20, 0),
+                child: Row(
+                  children: [
+                    SizedBox.square(
+                      dimension: 48,
+                      child: ClayBackButton(onTap: () => Navigator.of(context).pop(), color: const Color(0xFF287681)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          'GRIDARENA',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: .65),
+                            fontSize: 11,
+                            letterSpacing: 2.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-
-              // Center Content
-              Center(
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // Badge
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.amber.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.amber, width: 1.5),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.sports_esports,
-                              color: Colors.amber,
-                              size: 18,
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final wide = constraints.maxWidth >= 680 && constraints.maxWidth > constraints.maxHeight;
+                    if (wide) {
+                      return Row(
+                        children: [
+                          const Expanded(child: PlatformerIntroScene()),
+                          Expanded(
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.fromLTRB(16, 20, 32, 28),
+                              child: _details(context),
                             ),
-                            SizedBox(width: 8),
-                            Text(
-                              'CLASSIC 2D ARCADE',
-                              style: TextStyle(
-                                color: Colors.amber,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 12,
-                                letterSpacing: 1.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      // Game Title
-                      Text(
-                        'SUPER PLATFORMER',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 36,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 3.0,
-                          color: Colors.white,
-                          shadows: [
-                            BoxShadow(
-                              color: Colors.cyanAccent.withValues(alpha: 0.8),
-                              blurRadius: 20,
-                              spreadRadius: 4,
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: 8),
-
-                      const Text(
-                        'JUMP • RUN • REACH THE FLAG',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 2.0,
-                        ),
-                      ),
-
-                      const SizedBox(height: 28),
-
-                      // Hero Avatar Preview (Material Icons Only)
-                      Container(
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.08),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.cyanAccent,
-                            width: 2.5,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.cyanAccent.withValues(alpha: 0.4),
-                              blurRadius: 25,
-                              spreadRadius: 5,
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.directions_run_rounded,
-                          color: Colors.cyanAccent,
-                          size: 64,
-                        ),
-                      ),
-
-                      const SizedBox(height: 36),
-
-                      // PLAY BUTTON
-                      SizedBox(
-                        width: 220,
-                        height: 54,
-                        child: ClayButton(
-                          expand: true,
-                          icon: Icons.play_arrow_rounded,
-                          label: 'PLAY NOW',
-                          color: gameAccentColor(HomeScreenApps.mario2D),
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const PlatformerGamePage(),
-                              ),
-                            );
-                          },
+                        ],
+                      );
+                    }
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 520),
+                          child: Column(
+                            children: [
+                              const AspectRatio(aspectRatio: 1.23, child: PlatformerIntroScene()),
+                              _details(context),
+                            ],
+                          ),
                         ),
                       ),
-
-                      const SizedBox(height: 24),
-
-                      // Controls Tip
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black26,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Text(
-                          'Controls: On-screen buttons or Keyboard (Arrow keys + Space)',
-                          style: TextStyle(color: Colors.white54, fontSize: 11),
-                        ),
-                      ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
               ),
             ],
@@ -183,4 +91,136 @@ class PlatformerHomeScreen extends StatelessWidget {
       ),
     );
   }
+
+  Widget _details(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xFF85D8A0).withValues(alpha: .1),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFF85D8A0).withValues(alpha: .25)),
+          ),
+          child: Text(
+            'platformerIntro.badge'.tr(),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Color(0xFFA3E8B3),
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.8,
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        const FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            children: [
+              Text(
+                'SUPER',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 9,
+                  height: 1,
+                ),
+              ),
+              Text(
+                'PLATFORMER',
+                style: TextStyle(
+                  color: Color(0xFFFFD773),
+                  fontSize: 38,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1,
+                  shadows: [
+                    Shadow(color: Color(0xFF8E501C), offset: Offset(0, 3)),
+                    Shadow(color: Colors.black38, blurRadius: 18, offset: Offset(0, 8)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'platformerIntro.subtitle'.tr(),
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Color(0xFFB8CFD4), fontSize: 14, height: 1.5),
+        ),
+        const SizedBox(height: 18),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _tag('${platformerLevelBuilders.length} ${'platformerIntro.worlds'.tr()}', const Color(0xFFA3E8B3)),
+            _tag('platformerIntro.coins'.tr(), const Color(0xFFFFD773)),
+            _tag('platformerIntro.offline'.tr(), const Color(0xFFA5DFFF)),
+          ],
+        ),
+        const SizedBox(height: 24),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 340),
+          child: ArcadePressable(
+            radius: 20,
+            onTap: () =>
+                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PlatformerGamePage())),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFFFFE49A), Color(0xFFFFC44A), Color(0xFFEDA12C)],
+                ),
+                border: Border.all(color: const Color(0xFFFFEBB3)),
+                boxShadow: const [
+                  BoxShadow(color: Color(0xFF9A5B20), offset: Offset(0, 5)),
+                  BoxShadow(color: Colors.black38, blurRadius: 22, offset: Offset(0, 12)),
+                ],
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.play_arrow_rounded, size: 29, color: Color(0xFF533512)),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'platformerIntro.start'.tr(),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Color(0xFF533512), fontSize: 17, fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 25),
+        Text(
+          'platformerIntro.controls'.tr(),
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Color(0xFF829DA7), fontSize: 11, height: 1.5),
+        ),
+      ],
+    );
+  }
+
+  Widget _tag(String label, Color color) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: .07),
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: color.withValues(alpha: .15)),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w700),
+    ),
+  );
 }

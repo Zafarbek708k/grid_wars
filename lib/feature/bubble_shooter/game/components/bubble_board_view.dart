@@ -44,7 +44,7 @@ class BubbleBoardView extends PositionComponent with HasGameReference<BubbleShoo
         final color = engine.grid[row][col];
         if (color == null) continue;
         final (cx, cy) = game.layout.cellCenter(row, col);
-        canvas.drawCircle(Offset(cx, cy), game.layout.cellSize * 0.46, Paint()..color = colors[color]!);
+        _bubble(canvas, Offset(cx, cy), colors[color]!);
       }
     }
   }
@@ -62,16 +62,34 @@ class BubbleBoardView extends PositionComponent with HasGameReference<BubbleShoo
 
   void _renderShooter(Canvas canvas) {
     final pos = game.shooterPosition;
-    canvas.drawCircle(
-      Offset(pos.x, pos.y),
-      game.layout.cellSize * 0.46,
-      Paint()..color = colors[game.engine.currentColor]!,
-    );
+    final center = Offset(pos.x, pos.y);
+    canvas.drawCircle(center, game.layout.cellSize * .58, Paint()..color = const Color(0xFFFFE5CA));
+    _bubble(canvas, center, colors[game.engine.currentColor]!);
   }
 
   void _renderProjectile(Canvas canvas) {
     final pos = game.projectilePosition;
     if (pos == null) return;
-    canvas.drawCircle(Offset(pos.x, pos.y), game.layout.cellSize * 0.46, Paint()..color = colors[game.engine.currentColor]!);
+    _bubble(canvas, Offset(pos.x, pos.y), colors[game.engine.currentColor]!);
+  }
+
+  void _bubble(Canvas canvas, Offset center, Color color) {
+    final radius = game.layout.cellSize * .46;
+    canvas.drawCircle(center + Offset(0, radius * .1), radius, Paint()..color = const Color(0x44000000));
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..shader = Gradient.radial(
+          center - Offset(radius * .35, radius * .4),
+          radius * 1.6,
+          [Color.lerp(color, const Color(0xFFFFFFFF), .65)!, color, Color.lerp(color, const Color(0xFF24304C), .3)!],
+          const [0, .5, 1],
+        ),
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: center - Offset(radius * .3, radius * .4), width: radius * .6, height: radius * .35),
+      Paint()..color = const Color(0x88FFFFFF),
+    );
   }
 }

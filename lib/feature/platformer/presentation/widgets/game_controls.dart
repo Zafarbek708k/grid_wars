@@ -35,58 +35,61 @@ class GameControls extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
       decoration: BoxDecoration(
         color: const Color(0xFF091420),
-        border: const Border(
-          top: BorderSide(color: Color(0xFF1E3A5F), width: 2.0),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.5),
-            blurRadius: 10,
-            offset: const Offset(0, -3),
-          ),
-        ],
+        border: const Border(top: BorderSide(color: Color(0xFF1E3A5F), width: 2.0)),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.5), blurRadius: 10, offset: const Offset(0, -3))],
       ),
       child: SafeArea(
         top: false,
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            // Directional D-Pad (Left & Right hold-to-move)
-            Row(
-              children: [
-                _HoldButton(
-                  icon: Icons.arrow_back_ios_new_rounded,
-                  label: 'LEFT',
-                  color: Colors.cyanAccent,
-                  onDown: () {
-                    _triggerHaptic();
-                    onLeftDown();
-                  },
-                  onUp: onLeftUp,
-                ),
-                const SizedBox(width: 16),
-                _HoldButton(
-                  icon: Icons.arrow_forward_ios_rounded,
-                  label: 'RIGHT',
-                  color: Colors.cyanAccent,
-                  onDown: () {
-                    _triggerHaptic();
-                    onRightDown();
-                  },
-                  onUp: onRightUp,
-                ),
-              ],
+            Expanded(
+              flex: 2,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: _HoldButton(
+                        icon: Icons.arrow_back_ios_new_rounded,
+                        label: 'LEFT',
+                        color: Colors.cyanAccent,
+                        onDown: () {
+                          _triggerHaptic();
+                          onLeftDown();
+                        },
+                        onUp: onLeftUp,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Center(
+                      child: _HoldButton(
+                        icon: Icons.arrow_forward_ios_rounded,
+                        label: 'RIGHT',
+                        color: Colors.cyanAccent,
+                        onDown: () {
+                          _triggerHaptic();
+                          onRightDown();
+                        },
+                        onUp: onRightUp,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-
-            // Action Button (JUMP)
-            _TapButton(
-              icon: Icons.arrow_upward_rounded,
-              label: 'JUMP (A)',
-              color: Colors.redAccent,
-              onTap: () {
-                _triggerHaptic();
-                onJump();
-              },
+            const SizedBox(width: 16),
+            Flexible(
+              child: // Action Button (JUMP)
+              _TapButton(
+                icon: Icons.arrow_upward_rounded,
+                label: 'JUMP (A)',
+                color: Colors.redAccent,
+                onTap: () {
+                  _triggerHaptic();
+                  onJump();
+                },
+              ),
             ),
           ],
         ),
@@ -141,30 +144,14 @@ class _HoldButtonState extends State<_HoldButton> {
         width: 68,
         height: 52,
         decoration: BoxDecoration(
-          color: _isPressed
-              ? widget.color.withValues(alpha: 0.3)
-              : const Color(0xFF142436),
+          color: _isPressed ? widget.color.withValues(alpha: 0.3) : const Color(0xFF142436),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: _isPressed
-                ? widget.color
-                : widget.color.withValues(alpha: 0.4),
-            width: 2.0,
-          ),
+          border: Border.all(color: _isPressed ? widget.color : widget.color.withValues(alpha: 0.4), width: 2.0),
           boxShadow: [
-            if (_isPressed)
-              BoxShadow(
-                color: widget.color.withValues(alpha: 0.5),
-                blurRadius: 12,
-                spreadRadius: 2,
-              ),
+            if (_isPressed) BoxShadow(color: widget.color.withValues(alpha: 0.5), blurRadius: 12, spreadRadius: 2),
           ],
         ),
-        child: Icon(
-          widget.icon,
-          color: _isPressed ? Colors.white : widget.color,
-          size: 28,
-        ),
+        child: Icon(widget.icon, color: _isPressed ? Colors.white : widget.color, size: 28),
       ),
     );
   }
@@ -176,12 +163,7 @@ class _TapButton extends StatefulWidget {
   final Color color;
   final VoidCallback onTap;
 
-  const _TapButton({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
+  const _TapButton({required this.icon, required this.label, required this.color, required this.onTap});
 
   @override
   State<_TapButton> createState() => _TapButtonState();
@@ -205,44 +187,34 @@ class _TapButtonState extends State<_TapButton> {
         width: 100,
         height: 52,
         decoration: BoxDecoration(
-          color: _isPressed
-              ? widget.color.withValues(alpha: 0.35)
-              : const Color(0xFF2E1318),
+          color: _isPressed ? widget.color.withValues(alpha: 0.35) : const Color(0xFF2E1318),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: _isPressed
-                ? widget.color
-                : widget.color.withValues(alpha: 0.5),
-            width: 2.2,
-          ),
+          border: Border.all(color: _isPressed ? widget.color : widget.color.withValues(alpha: 0.5), width: 2.2),
           boxShadow: [
-            if (_isPressed)
-              BoxShadow(
-                color: widget.color.withValues(alpha: 0.6),
-                blurRadius: 14,
-                spreadRadius: 2,
-              ),
+            if (_isPressed) BoxShadow(color: widget.color.withValues(alpha: 0.6), blurRadius: 14, spreadRadius: 2),
           ],
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              widget.icon,
-              color: _isPressed ? Colors.white : widget.color,
-              size: 26,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(widget.icon, color: _isPressed ? Colors.white : widget.color, size: 26),
+                const SizedBox(width: 4),
+                Text(
+                  'JUMP',
+                  style: TextStyle(
+                    color: _isPressed ? Colors.white : widget.color,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 14,
+                    letterSpacing: 1.0,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 4),
-            Text(
-              'JUMP',
-              style: TextStyle(
-                color: _isPressed ? Colors.white : widget.color,
-                fontWeight: FontWeight.w900,
-                fontSize: 14,
-                letterSpacing: 1.0,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

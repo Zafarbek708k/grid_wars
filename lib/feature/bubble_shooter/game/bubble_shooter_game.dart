@@ -1,3 +1,4 @@
+import 'dart:ui' show Color;
 import 'dart:math' as math;
 
 import 'package:flame/game.dart';
@@ -17,6 +18,9 @@ import 'package:grid_wars/feature/bubble_shooter/presentation/blocs/bubble_shoot
 class BubbleShooterGame extends FlameGame {
   BubbleShooterGame({required this.cubit});
 
+  @override
+  Color backgroundColor() => const Color(0xFF233D50);
+
   final BubbleShooterCubit cubit;
   final BubbleShooterConfig config = const BubbleShooterConfig();
 
@@ -32,7 +36,8 @@ class BubbleShooterGame extends FlameGame {
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    final double cellSize = size.x / columns;
+    // Odd rows extend half a cell farther right than even rows.
+    final double cellSize = size.x / (columns + 0.5);
     final double rowHeight = cellSize * 0.87;
     final double shooterClearance = cellSize * 2.4;
     final int rows = math.max(10, ((size.y - shooterClearance) / rowHeight).floor());
@@ -45,6 +50,16 @@ class BubbleShooterGame extends FlameGame {
   }
 
   Vector2 get shooterPosition => Vector2(size.x / 2, size.y - layout.cellSize * 0.6);
+
+  @override
+  void onGameResize(Vector2 size) {
+    super.onGameResize(size);
+    if (!isLoaded || size.x <= 0 || size.y <= 0) return;
+    final previousCellSize = layout.cellSize;
+    final cellSize = size.x / (columns + 0.5);
+    layout = BubbleGridLayout(columns: columns, cellSize: cellSize);
+    if (previousCellSize > 0) projectilePosition?.scale(cellSize / previousCellSize);
+  }
 
   /// Updates the aim direction toward [scenePosition], clamped so the
   /// player can never aim sideways or downward.

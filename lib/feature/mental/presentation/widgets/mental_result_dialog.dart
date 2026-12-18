@@ -1,13 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-
-import 'package:grid_wars/core/constants/app_colors.dart';
-import 'package:grid_wars/core/constants/game_accent_colors.dart';
 import 'package:grid_wars/core/constants/locale_keys.dart';
 import 'package:grid_wars/core/enums/home_screen_apps.dart';
-import 'package:grid_wars/core/extensions/context_extension.dart';
-import 'package:grid_wars/core/widgets/buttons/clay_button.dart';
-import 'package:grid_wars/feature/mental/presentation/widgets/math_text.dart';
+import 'package:grid_wars/core/widgets/game_scene/game_scene.dart';
+import 'math_text.dart';
 
 class MentalResultDialog extends StatelessWidget {
   const MentalResultDialog({
@@ -19,7 +15,6 @@ class MentalResultDialog extends StatelessWidget {
     required this.userAnswerHighlightText,
     required this.correctAnswerHighlightText,
   });
-
   final String userAnswerText;
   final String userAnswerHighlightText;
   final String correctAnswerText;
@@ -28,104 +23,31 @@ class MentalResultDialog extends StatelessWidget {
   final VoidCallback onRestart;
 
   @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: const LinearGradient(
-            colors: [Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                LocaleKeys.result.tr(),
-                style: const TextStyle(
-                  fontSize: 24,
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+  Widget build(BuildContext context) => GameResultDialog(
+    game: HomeScreenApps.math,
+    title: LocaleKeys.result.tr(),
+    onReplay: onRestart,
+    details: [
+      GameStat(game: HomeScreenApps.math, label: LocaleKeys.score.tr(), value: '$score'),
+      const SizedBox(height: 18),
+      _answer(LocaleKeys.yourAnswer.tr(), userAnswerText, userAnswerHighlightText, const Color(0xFFFF9D95)),
+      const SizedBox(height: 14),
+      _answer(LocaleKeys.correctAnswer.tr(), correctAnswerText, correctAnswerHighlightText, const Color(0xFFA1E8AE)),
+    ],
+  );
 
-              const SizedBox(height: 20),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(LocaleKeys.score.tr()),
-                  Text(score.toString()),
-                ],
-              ),
-
-              const SizedBox(height: 20),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    LocaleKeys.yourAnswer.tr(),
-                    style: context.textTheme.headlineSmall?.copyWith(color: AppColors.red),
-                  ),
-                  MathText(
-                    question: userAnswerText,
-                    highlight: userAnswerHighlightText,
-                    color: AppColors.red,
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 10),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    LocaleKeys.correctAnswer.tr(),
-                    style: context.textTheme.headlineSmall?.copyWith(color: AppColors.green),
-                  ),
-                  MathText(
-                    question: correctAnswerText,
-                    highlight: correctAnswerHighlightText,
-                    color: AppColors.green,
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 30),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  ClayButton(
-                    compact: true,
-                    icon: Icons.replay_rounded,
-                    color: gameAccentColor(HomeScreenApps.math),
-                    label: LocaleKeys.playAgain.tr(),
-                    onTap: onRestart,
-                  ),
-                  ClayButton(
-                    compact: true,
-                    icon: Icons.home_rounded,
-                    color: AppColors.grey,
-                    label: LocaleKeys.backToHome.tr(),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      Navigator.of(context).pop();
-                    },
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+  Widget _answer(String title, String text, String highlight, Color color) => Column(
+    children: [
+      Text(
+        title,
+        textAlign: TextAlign.center,
+        style: TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.w800),
       ),
-    );
-  }
+      const SizedBox(height: 6),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: MathText(question: text, highlight: highlight, color: color),
+      ),
+    ],
+  );
 }

@@ -1,14 +1,13 @@
+import 'package:grid_wars/core/widgets/buttons/clay_button.dart';
+import 'package:grid_wars/core/widgets/game_scene/game_scene.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:grid_wars/core/constants/app_colors.dart';
 import 'package:grid_wars/core/constants/game_accent_colors.dart';
 import 'package:grid_wars/core/constants/locale_keys.dart';
 import 'package:grid_wars/core/enums/home_screen_apps.dart';
-import 'package:grid_wars/core/extensions/context_extension.dart';
-import 'package:grid_wars/core/widgets/buttons/clay_button.dart';
 import 'package:grid_wars/feature/bubble_shooter/game/bubble_shooter_game.dart';
 import 'package:grid_wars/feature/bubble_shooter/presentation/blocs/bubble_shooter_cubit/bubble_shooter_cubit.dart';
 
@@ -45,127 +44,119 @@ class _BubbleShooterPageState extends State<BubbleShooterPage> {
   Widget build(BuildContext context) {
     final Color accent = gameAccentColor(HomeScreenApps.bubbleShooter);
 
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        centerTitle: true,
-        elevation: 0,
-        backgroundColor: AppColors.white.withValues(alpha: 0.1),
-        automaticallyImplyLeading: true,
-        title: Text(
-          'Bubble Shooter',
-          style: context.textTheme.bodyLarge?.copyWith(color: context.themeExtension.whiteToCyan, fontWeight: FontWeight.w900),
-        ),
-        leading: ClayIconButton(icon: Icons.arrow_back_ios_new_rounded, onTap: () => Navigator.of(context).pop(), color: accent),
-        actions: [
-          BlocBuilder<BubbleShooterCubit, BubbleShooterState>(
-            builder: (context, state) => Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: ClayIconButton(
-                icon: state.isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-                color: accent,
-                onTap: state.isGameOver
-                    ? () {}
-                    : () {
-                        final cubit = context.read<BubbleShooterCubit>();
-                        state.isPaused ? cubit.resume() : cubit.pause();
-                      },
-              ),
+    return GameScene(
+      game: HomeScreenApps.bubbleShooter,
+      minBodyHeight: 600,
+      actions: [
+        BlocBuilder<BubbleShooterCubit, BubbleShooterState>(
+          builder: (context, state) => Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: ClayIconButton(
+              icon: state.isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+              color: accent,
+              onTap: state.isGameOver
+                  ? () {}
+                  : () {
+                      final cubit = context.read<BubbleShooterCubit>();
+                      state.isPaused ? cubit.resume() : cubit.pause();
+                    },
             ),
           ),
-        ],
-      ),
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
         ),
-        child: SafeArea(
-          child: BlocConsumer<BubbleShooterCubit, BubbleShooterState>(
-            listenWhen: (previous, current) => !previous.isGameOver && current.isGameOver,
-            listener: (context, state) {
-              final cubit = context.read<BubbleShooterCubit>();
-              showDialog(
-                context: context,
-                barrierDismissible: false,
-                builder: (_) => BlocProvider.value(
-                  value: cubit,
-                  child: _ResultDialog(won: state.isWin, score: state.score, onPlayAgain: _playAgain),
-                ),
-              );
-            },
-            builder: (context, state) {
-              return Column(
+      ],
+      body: BlocConsumer<BubbleShooterCubit, BubbleShooterState>(
+        listenWhen: (previous, current) => !previous.isGameOver && current.isGameOver,
+        listener: (context, state) {
+          final cubit = context.read<BubbleShooterCubit>();
+          showDialog(
+            context: context,
+            useRootNavigator: false,
+            barrierDismissible: false,
+            builder: (_) => BlocProvider.value(
+              value: cubit,
+              child: _ResultDialog(won: state.isWin, score: state.score, onPlayAgain: _playAgain),
+            ),
+          );
+        },
+        builder: (context, state) {
+          return Column(
+            children: [
+              const SizedBox(height: 8),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _StatChip(label: 'SCORE', value: '${state.score}'),
-                      const SizedBox(width: 10),
-                      _StatChip(label: 'BEST', value: '${state.best}'),
-                      const SizedBox(width: 10),
-                      _SwatchChip(label: 'NEXT', colorName: state.next),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Expanded(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: AspectRatio(
-                          aspectRatio: 0.58,
-                          child: Container(
-                            clipBehavior: Clip.antiAlias,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF0B1620),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.white24),
+                  _StatChip(label: 'SCORE', value: '${state.score}'),
+
+                  _StatChip(label: 'BEST', value: '${state.best}'),
+
+                  _SwatchChip(label: 'NEXT', colorName: state.next),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: AspectRatio(
+                      aspectRatio: 0.58,
+                      child: Container(
+                        clipBehavior: Clip.antiAlias,
+                        decoration: GamePalette.forGame(HomeScreenApps.bubbleShooter).tile(
+                          color: const Color(0xFF0B1620),
+                          border: Border.all(color: Colors.white24),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: GestureDetector(
+                                onPanStart: (d) => _game.updateAim(Vector2(d.localPosition.dx, d.localPosition.dy)),
+                                onPanUpdate: (d) => _game.updateAim(Vector2(d.localPosition.dx, d.localPosition.dy)),
+                                onPanEnd: (_) => _game.fire(),
+                                child: GameWidget(game: _game),
+                              ),
                             ),
-                            child: Stack(
-                              children: [
-                                Positioned.fill(
-                                  child: GestureDetector(
-                                    onPanStart: (d) => _game.updateAim(Vector2(d.localPosition.dx, d.localPosition.dy)),
-                                    onPanUpdate: (d) => _game.updateAim(Vector2(d.localPosition.dx, d.localPosition.dy)),
-                                    onPanEnd: (_) => _game.fire(),
-                                    child: GameWidget(game: _game),
-                                  ),
-                                ),
-                                if (state.isPaused)
-                                  Positioned.fill(
-                                    child: Container(
-                                      color: Colors.black.withValues(alpha: 0.6),
-                                      alignment: Alignment.center,
-                                      child: const Text(
-                                        'PAUSED',
-                                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22, letterSpacing: 2),
+                            if (state.isPaused)
+                              Positioned.fill(
+                                child: Container(
+                                  color: Colors.black.withValues(alpha: 0.6),
+                                  alignment: Alignment.center,
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(12),
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        'gameUi.paused'.tr(),
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 22,
+                                          letterSpacing: 2,
+                                        ),
                                       ),
                                     ),
                                   ),
-                              ],
-                            ),
-                          ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                     ),
                   ),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: Text('Drag to aim, release to shoot', style: TextStyle(color: Colors.white38, fontSize: 12)),
-                  ),
-                  const SizedBox(height: 70),
-                ],
-              );
-            },
-          ),
-        ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Text('gameUi.bubbleHint'.tr(), style: TextStyle(color: Colors.white38, fontSize: 12)),
+              ),
+              const SizedBox(height: 12),
+            ],
+          );
+        },
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: ClayResetButton(onTap: _playAgain, label: LocaleKeys.resetGame.tr(), color: accent),
+      footer: GameAction(game: HomeScreenApps.bubbleShooter, label: LocaleKeys.resetGame.tr(), onTap: _playAgain),
     );
   }
 }
@@ -178,20 +169,7 @@ class _StatChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.white24),
-      ),
-      child: Column(
-        children: [
-          Text(label, style: const TextStyle(color: Colors.white54, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.8)),
-          Text(value, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900)),
-        ],
-      ),
-    );
+    return GameStat(game: HomeScreenApps.bubbleShooter, label: label, value: value);
   }
 }
 
@@ -205,14 +183,17 @@ class _SwatchChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      decoration: BoxDecoration(
+      decoration: GamePalette.forGame(HomeScreenApps.bubbleShooter).tile(
         color: Colors.white.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: Colors.white24),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
         children: [
-          Text(label, style: const TextStyle(color: Colors.white54, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.8)),
+          Text(
+            label,
+            style: const TextStyle(color: Colors.white54, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.8),
+          ),
           const SizedBox(height: 2),
           Container(
             width: 16,
@@ -234,58 +215,14 @@ class _ResultDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: SizedBox(
-        height: 200,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: const LinearGradient(
-              colors: [Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                won ? LocaleKeys.youWin.tr() : 'GAME OVER',
-                style: const TextStyle(fontSize: 24, color: Colors.white, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              Text('SCORE: $score', style: const TextStyle(color: Colors.white70, fontSize: 14)),
-              const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  ClayButton(
-                    compact: true,
-                    icon: Icons.replay_rounded,
-                    color: gameAccentColor(HomeScreenApps.bubbleShooter),
-                    label: LocaleKeys.playAgain.tr(),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      onPlayAgain();
-                    },
-                  ),
-                  ClayButton(
-                    compact: true,
-                    icon: Icons.home_rounded,
-                    color: AppColors.grey,
-                    label: LocaleKeys.backToHome.tr(),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      Navigator.of(context).pop();
-                    },
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+    return GameResultDialog(
+      game: HomeScreenApps.bubbleShooter,
+      title: (won ? LocaleKeys.youWin : LocaleKeys.gameOver).tr(),
+      details: [GameStat(game: HomeScreenApps.bubbleShooter, label: LocaleKeys.score.tr(), value: '$score')],
+      onReplay: () {
+        Navigator.of(context).pop();
+        onPlayAgain();
+      },
     );
   }
 }

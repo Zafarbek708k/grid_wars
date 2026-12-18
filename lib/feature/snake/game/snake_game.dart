@@ -1,3 +1,4 @@
+import 'dart:ui' show Color;
 import 'dart:math' as math;
 
 import 'package:flame/game.dart';
@@ -16,6 +17,9 @@ import 'package:grid_wars/feature/snake/presentation/blocs/snake_cubit/snake_cub
 class SnakeGame extends FlameGame {
   SnakeGame({required this.cubit});
 
+  @override
+  Color backgroundColor() => const Color(0xFF352346);
+
   final SnakeCubit cubit;
   final SnakeConfig config = const SnakeConfig();
 
@@ -31,6 +35,22 @@ class SnakeGame extends FlameGame {
     final int rows = math.max(10, (size.y / config.cellSize).floor());
     engine = SnakeEngine(columns: columns, rows: rows);
     await add(board = SnakeBoard(engine: engine, cellSize: config.cellSize));
+    _fitBoard();
+  }
+
+  @override
+  void onGameResize(Vector2 size) {
+    super.onGameResize(size);
+    if (isLoaded) _fitBoard();
+  }
+
+  void _fitBoard() {
+    if (size.x <= 0 || size.y <= 0) return;
+    final width = engine.columns * board.cellSize;
+    final height = engine.rows * board.cellSize;
+    final scale = math.min(size.x / width, size.y / height);
+    board.scale.setAll(scale);
+    board.position.setValues((size.x - width * scale) / 2, (size.y - height * scale) / 2);
   }
 
   void changeDirection(Direction direction) => engine.setDirection(direction);

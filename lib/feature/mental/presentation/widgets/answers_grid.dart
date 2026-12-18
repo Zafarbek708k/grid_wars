@@ -10,7 +10,7 @@ class AnswersGrid extends StatelessWidget {
   final Function(int answerindex) onTap;
   final bool isGameOver;
 
-  Color _getColor(Answer answer) {
+  Color? _getColor(Answer answer) {
     if (answer.isSelected && !answer.isCorrect) {
       return Colors.red;
     }
@@ -19,7 +19,7 @@ class AnswersGrid extends StatelessWidget {
       return Colors.green;
     }
 
-    return const Color(0xFF203A43);
+    return null;
   }
 
   @override

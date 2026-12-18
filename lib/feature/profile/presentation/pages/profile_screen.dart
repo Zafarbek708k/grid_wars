@@ -121,10 +121,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(
-                      LocaleKeys.shareDesc.tr(),
-                      style: context.textTheme.bodySmall?.copyWith(color: Colors.white70),
-                    ),
+                    Text(LocaleKeys.shareDesc.tr(), style: context.textTheme.bodySmall?.copyWith(color: Colors.white70)),
                     const SizedBox(height: 14),
                     Row(
                       children: [
@@ -136,10 +133,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               icon: Icons.share_rounded,
                               label: LocaleKeys.share.tr(),
                               color: AppColors.blue,
-                              // Opens the OS share sheet (WhatsApp, Telegram,
-                              // Instagram, Messages, etc. — whatever's
-                              // installed), instead of only opening the
-                              // Play Store listing directly.
                               onTap: () => _shareApp(context),
                             ),
                           ),

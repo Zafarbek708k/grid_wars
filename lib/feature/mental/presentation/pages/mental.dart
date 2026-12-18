@@ -1,162 +1,104 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_svg/svg.dart';
-
-import 'package:grid_wars/core/constants/app_colors.dart';
-import 'package:grid_wars/core/constants/app_icons.dart';
-import 'package:grid_wars/core/constants/game_accent_colors.dart';
+import 'package:grid_wars/core/constants/locale_keys.dart';
 import 'package:grid_wars/core/enums/home_screen_apps.dart';
-import 'package:grid_wars/core/extensions/context_extension.dart';
-import 'package:grid_wars/core/widgets/buttons/clay_button.dart';
-import 'package:grid_wars/feature/mental/domain/entities/answer.dart';
-import 'package:grid_wars/feature/mental/domain/entities/mental_question.dart';
-import 'package:grid_wars/feature/mental/presentation/blocs/mental_bloc/mental_bloc.dart';
-import 'package:grid_wars/feature/mental/presentation/widgets/answers_grid.dart';
-import 'package:grid_wars/feature/mental/presentation/widgets/mental_result_dialog.dart';
-import 'package:grid_wars/feature/mental/presentation/widgets/time_progress_bar.dart';
+import 'package:grid_wars/core/widgets/game_scene/game_scene.dart';
+import '../../domain/entities/answer.dart';
+import '../blocs/mental_bloc/mental_bloc.dart';
+import '../widgets/answers_grid.dart';
+import '../widgets/mental_result_dialog.dart';
+import '../widgets/time_progress_bar.dart';
 
-class Mental extends StatefulWidget {
+class Mental extends StatelessWidget {
   const Mental({super.key});
 
-  @override
-  State<Mental> createState() => _MentalState();
-}
-
-class _MentalState extends State<Mental> {
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  void _result(BuildContext context, MentalState state) {
+    final bloc = context.read<MentalBloc>();
+    final question = state.questions[state.currentQuestionIndex];
+    final selected = question.answers.firstWhere((a) => a.isSelected, orElse: () => Answer(answerText: '_')).answerText;
+    final correct = question.answers.firstWhere((a) => a.isCorrect).answerText;
+    showDialog<void>(
+      context: context,
+      useRootNavigator: false,
+      barrierDismissible: false,
+      builder: (dialogContext) => MentalResultDialog(
+        score: state.correctAnswerCount,
+        userAnswerText: question.questionText.replaceAll('?', selected),
+        userAnswerHighlightText: selected,
+        correctAnswerText: question.questionText.replaceAll('?', correct),
+        correctAnswerHighlightText: correct,
+        onRestart: () {
+          Navigator.of(dialogContext).pop();
+          if (!bloc.isClosed) bloc.add(const RestartGame$MentalEvent());
+        },
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Scaffold(
-        key: _scaffoldKey,
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          centerTitle: true,
-          elevation: 0,
-          backgroundColor: AppColors.white.withValues(alpha: 0.1),
-          automaticallyImplyLeading: true,
-          title: Text(
-            'Mental',
-            style: context.textTheme.bodyLarge?.copyWith(color: context.themeExtension.whiteToCyan, fontWeight: FontWeight.w900),
-          ),
-          leading: ClayIconButton(
-            icon: Icons.arrow_back_ios_new_rounded,
-            onTap: () => Navigator.of(context).pop(),
-            color: gameAccentColor(HomeScreenApps.math),
-          ),
-        ),
-        body: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 20),
-          child: BlocBuilder<MentalBloc, MentalState>(
-            buildWhen: (previous, current) {
-              bool timer = previous.timer != current.timer;
-              bool currentQuestionIndex = previous.currentQuestionIndex != current.currentQuestionIndex;
-              bool isGameOver = previous.isGameOver != current.isGameOver;
-              bool isResult = previous.isResult != current.isResult;
-
-              return timer || currentQuestionIndex || isGameOver || isResult;
-            },
-            builder: (context, state) {
-              if (state.questions.isEmpty) {
-                return Center(child: CircularProgressIndicator());
-              }
-
-              if (state.isResult) {
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  showDialog(
-                    context: context,
-                    barrierDismissible: false,
-                    builder: (_) => MentalResultDialog(
-                      score: state.correctAnswerCount,
-                      userAnswerText: state.questions[state.currentQuestionIndex].questionText.replaceAll(
-                        '?',
-                        state.questions[state.currentQuestionIndex].answers
-                            .firstWhere((e) => e.isSelected, orElse: () => Answer(answerText: '_'))
-                            .answerText,
-                      ),
-                      userAnswerHighlightText: state.questions[state.currentQuestionIndex].answers
-                          .firstWhere((e) => e.isSelected, orElse: () => Answer(answerText: '_'))
-                          .answerText,
-                      correctAnswerText: state.questions[state.currentQuestionIndex].questionText.replaceAll(
-                        '?',
-                        state.questions[state.currentQuestionIndex].answers.firstWhere((e) => e.isCorrect).answerText,
-                      ),
-                      correctAnswerHighlightText: state.questions[state.currentQuestionIndex].answers
-                          .firstWhere((e) => e.isCorrect)
-                          .answerText,
-                      onRestart: () {
-                        context.read<MentalBloc>().add(const RestartGame$MentalEvent());
-                        Navigator.of(context).pop();
-                      },
+    final palette = GamePalette.forGame(HomeScreenApps.math);
+    return GameScene(
+      game: HomeScreenApps.math,
+      minBodyHeight: 460,
+      body: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: BlocConsumer<MentalBloc, MentalState>(
+          listenWhen: (p, c) => !p.isResult && c.isResult,
+          listener: _result,
+          builder: (context, state) {
+            if (state.questions.isEmpty) return Center(child: CircularProgressIndicator(color: palette.accent));
+            final question = state.questions[state.currentQuestionIndex];
+            return Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: GameStat(game: HomeScreenApps.math, label: LocaleKeys.time.tr(), value: '${state.timer}'),
                     ),
-                  );
-                });
-              }
-
-              MentalQuestion question = state.questions[state.currentQuestionIndex];
-
-              return Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        spacing: 4,
-                        children: [
-                          Icon(Icons.timer, color: context.themeExtension.whiteToCyan, size: 30),
-                          Text(state.timer.toString()),
-                        ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: GameStat(
+                        game: HomeScreenApps.math,
+                        label: LocaleKeys.score.tr(),
+                        value: '${state.correctAnswerCount}',
                       ),
-                      Row(
-                        spacing: 4,
-                        children: [
-                          SvgPicture.asset(
-                            AppIcons.trophy,
-                            height: 30,
-                            width: 30,
-                            colorFilter: ColorFilter.mode(context.themeExtension.whiteToCyan, BlendMode.srcIn),
-                          ),
-                          Text(state.correctAnswerCount.toString()),
-                        ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                TimerProgressBar(
+                  duration: 10,
+                  questionKey: question.questionText,
+                  color: palette.accent,
+                  stop: state.isGameOver,
+                ),
+                Expanded(
+                  child: Center(
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(22),
+                      decoration: palette.surface(light: true, radius: 24),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          question.questionText,
+                          style: TextStyle(color: palette.base, fontSize: 34, fontWeight: FontWeight.w900),
+                        ),
                       ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  Padding(
-                    padding: const EdgeInsets.all(2.0),
-                    child: TimerProgressBar(
-                      duration: 10,
-                      questionKey: state.questions[state.currentQuestionIndex].questionText,
-                      color: context.themeExtension.whiteToCyan,
-                      stop: state.isGameOver,
                     ),
                   ),
-
-                  Expanded(
-                    child: Center(child: Text(question.questionText, style: context.textTheme.displayLarge)),
-                  ),
-
-                  AnswersGrid(
-                    answers: question.answers,
-                    isGameOver: state.isGameOver,
-                    onTap: (answerIndex) {
-                      context.read<MentalBloc>().add(SelectAnswer$MentalEvent(answerIndex: answerIndex));
-                    },
-                  ),
-                ],
-              );
-            },
-          ),
+                ),
+                const SizedBox(height: 20),
+                AnswersGrid(
+                  answers: question.answers,
+                  isGameOver: state.isGameOver,
+                  onTap: (index) => context.read<MentalBloc>().add(SelectAnswer$MentalEvent(answerIndex: index)),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
