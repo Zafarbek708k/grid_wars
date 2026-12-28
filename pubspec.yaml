@@ -1,7 +1,7 @@
 name: grid_wars
 description: "A new Flutter game project."
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
-version: 1.0.16+16
+version: 1.0.18+18
 
 #// dev
 environment:
@@ -51,6 +51,8 @@ dependencies:
   flame: ^1.38.2
   flame_audio: ^2.12.2
   share_plus: ^13.3.1
+  google_mobile_ads: ^9.3.0
+  package_info_plus: ^8.2.0
 
 
 dev_dependencies:

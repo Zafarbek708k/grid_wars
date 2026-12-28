@@ -13,6 +13,7 @@ VersionInfoModel _$VersionInfoModelFromJson(Map<String, dynamic> json) =>
       minRequiredVersion: json['min_required_version'] as String? ?? '',
       title: json['title'] as String? ?? '',
       updateType: json['update_type'] as String? ?? '',
+      storeUrl: json['store_url'] as String? ?? '',
     );
 
 Map<String, dynamic> _$VersionInfoModelToJson(VersionInfoModel instance) =>
@@ -22,4 +23,5 @@ Map<String, dynamic> _$VersionInfoModelToJson(VersionInfoModel instance) =>
       'min_required_version': instance.minRequiredVersion,
       'title': instance.title,
       'message': instance.message,
+      'store_url': instance.storeUrl,
     };

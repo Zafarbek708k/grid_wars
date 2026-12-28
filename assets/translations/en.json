@@ -1,5 +1,27 @@
 {
   "app_name": "GridArena",
+  "privacyLinks": {
+    "description": "Learn how game progress, optional ads and Google services use information, or contact support.",
+    "support": "Help and support",
+    "failed": "The page could not be opened. Please check your connection or browser."
+  },
+  "ads": {
+    "pluginUnavailable": "The ad module is missing from this installation. Reinstall the updated app.",
+    "consentUnavailable": "Ad privacy settings are not ready right now. You can continue playing normally.",
+    "gridBadge": "Ad bonus",
+    "gridDescription": "Optional ads for in-game bonuses. You can play offline without watching ads.",
+    "farmBonus": "Watch an ad · +{n} coins",
+    "sudokuBonus": "Watch an ad · Reveal one cell",
+    "optional": "Optional bonus. Normal gameplay works offline.",
+    "loading": "Preparing your optional ad…",
+    "earned": "Bonus received!",
+    "skipped": "Ad closed. No bonus was added.",
+    "unavailable": "No ad is available right now. You can keep playing offline.",
+    "busy": "Another ad or privacy window is already open.",
+    "privacy": "Ad privacy choices",
+    "privacyUnavailable": "Privacy options could not be opened. Please try again later.",
+    "bannerLabel": "Advertisement"
+  },
   "gameScenes": {
     "sudoku": "A quiet page. A clever solution.",
     "math": "A little focus. A sharper mind.",
@@ -302,5 +324,25 @@
     "loadProduct": "Load one",
     "unloadProduct": "Unload one",
     "loadMax": "Max"
+  },
+  "sudokuUi": {
+    "sound": "Game sound",
+    "soundDescription": "Sounds for numbers, mistakes and completed puzzles.",
+    "difficulty": "Difficulty",
+    "difficultyDescription": "Changing difficulty starts a new puzzle.",
+    "gifts": "Gifts & bonuses",
+    "watchForBonus": "Watch an ad · Get this bonus",
+    "revealCellTitle": "Reveal one cell",
+    "revealCellDescription": "Fill the selected cell correctly, or reveal another unfinished cell.",
+    "revealCellUnavailable": "Complete a new puzzle to use this bonus.",
+    "clearWrongNumbersTitle": "Erase incorrect numbers",
+    "clearWrongNumbersDescription": "Empty all incorrect cells. Correct numbers and the mistakes count stay unchanged.",
+    "clearWrongNumbersUnavailable": "There are no incorrect numbers to erase.",
+    "resetMistakesTitle": "Reset mistakes to zero",
+    "resetMistakesDescription": "Keep your board and reset the mistakes counter to zero.",
+    "resetMistakesUnavailable": "Your mistakes counter is already zero.",
+    "cell": "Row {row}, column {col}: {value}",
+    "empty": "Empty",
+    "erase": "Erase the selected number"
   }
 }

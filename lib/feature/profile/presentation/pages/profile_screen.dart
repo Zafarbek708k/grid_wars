@@ -17,6 +17,8 @@ import 'package:grid_wars/feature/profile/presentation/widgets/profile_header.da
 import 'package:grid_wars/feature/settings/presentation/blocs/app_setting_bloc/app_setting_bloc.dart';
 import 'package:grid_wars/feature/settings/presentation/widgets/app_screen.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:grid_wars/core/ads/ad_privacy_options.dart';
+import '../widgets/privacy_policy_card.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -161,6 +163,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ],
                 ),
               ),
+              const PrivacyPolicyCard(),
+              const AdPrivacyOptions(),
               const SizedBox(height: 160),
             ],
           ),

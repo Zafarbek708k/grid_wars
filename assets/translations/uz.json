@@ -1,5 +1,27 @@
 {
   "app_name": "GridArena",
+  "privacyLinks": {
+    "description": "O‘yin ma’lumotlari, ixtiyoriy reklama va Google xizmatlari haqida o‘qing yoki yordam oling.",
+    "support": "Yordam va aloqa",
+    "failed": "Sahifa ochilmadi. Internet aloqasi yoki brauzeringizni tekshiring."
+  },
+  "ads": {
+    "pluginUnavailable": "Bu o‘rnatmada reklama moduli mavjud emas. Yangilangan ilovani qayta o‘rnating.",
+    "consentUnavailable": "Reklama maxfiyligi sozlamalari hozir tayyor emas. Oddiy o‘yinni davom ettirishingiz mumkin.",
+    "gridBadge": "Reklama",
+    "gridDescription": "Reklama ko‘rib bonus olish ixtiyoriy. Reklama ko‘rmasdan ham internetsiz o‘ynashingiz mumkin.",
+    "farmBonus": "Reklama ko‘rish · +{n} tanga",
+    "sudokuBonus": "Reklama ko‘rish · Bitta katakni ochish",
+    "optional": "Bonus ixtiyoriy. Oddiy o‘yin internetsiz ham ishlaydi.",
+    "loading": "Ixtiyoriy reklama tayyorlanmoqda…",
+    "earned": "Bonus olindi!",
+    "skipped": "Reklama yopildi. Bonus qo‘shilmadi.",
+    "unavailable": "Hozir reklama mavjud emas. O‘yinni internetsiz davom ettirishingiz mumkin.",
+    "busy": "Boshqa reklama yoki maxfiylik oynasi ochiq.",
+    "privacy": "Reklama maxfiyligi sozlamalari",
+    "privacyUnavailable": "Maxfiylik sozlamalari ochilmadi. Keyinroq qayta urinib ko‘ring.",
+    "bannerLabel": "Reklama"
+  },
   "gameScenes": {
     "sudoku": "Sokin sahifa. Zukko yechim.",
     "math": "Diqqatni jamlang. Aqlni charxlang.",
@@ -302,5 +324,25 @@
     "loadProduct": "Bitta yuklash",
     "unloadProduct": "Bitta tushirish",
     "loadMax": "Maks"
+  },
+  "sudokuUi": {
+    "sound": "O‘yin ovozi",
+    "soundDescription": "Raqamlar, xatolar va g‘alaba uchun ovozlar.",
+    "difficulty": "Qiyinlik darajasi",
+    "difficultyDescription": "Qiyinlikni o‘zgartirsangiz, yangi o‘yin boshlanadi.",
+    "gifts": "Sovg‘alar va bonuslar",
+    "watchForBonus": "Reklama ko‘rish · Bonusni olish",
+    "revealCellTitle": "Bitta katakni ochish",
+    "revealCellDescription": "Tanlangan katakni to‘g‘ri to‘ldirish yoki boshqa tugallanmagan katakni ochish.",
+    "revealCellUnavailable": "Bu bonus uchun yangi o‘yin boshlang.",
+    "clearWrongNumbersTitle": "Xato raqamlarni o‘chirish",
+    "clearWrongNumbersDescription": "Barcha noto‘g‘ri kataklar bo‘shaydi. To‘g‘ri raqamlar va xatolar soni saqlanadi.",
+    "clearWrongNumbersUnavailable": "O‘chirish uchun xato raqamlar yo‘q.",
+    "resetMistakesTitle": "Xatolarni nolga tushirish",
+    "resetMistakesDescription": "Doskadagi raqamlarni saqlab, xatolar hisoblagichini nolga tushirish.",
+    "resetMistakesUnavailable": "Xatolar hisoblagichi allaqachon nol.",
+    "cell": "{row}-qator, {col}-ustun: {value}",
+    "empty": "Bo‘sh",
+    "erase": "Tanlangan raqamni o‘chirish"
   }
 }

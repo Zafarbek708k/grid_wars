@@ -1,0 +1,6 @@
+<en-US>
+• Choose to watch an ad for 100 Farmstead coins or a one-cell Sudoku hint.
+• Spot games with optional ad bonuses through new gold badges.
+• Access ad privacy choices, our updated Privacy Policy, and support from Profile.
+• Improved ad loading and error messages. Normal gameplay stays available offline without watching ads.
+</en-US>

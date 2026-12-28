@@ -8,6 +8,7 @@ class VersionInfoEntity extends Equatable {
   final String minRequiredVersion;
   final String title;
   final String message;
+  final String storeUrl;
 
   const VersionInfoEntity({
     this.lastVersion = '',
@@ -15,10 +16,11 @@ class VersionInfoEntity extends Equatable {
     this.minRequiredVersion = '',
     this.title = '',
     this.message = '',
+    this.storeUrl = '',
   });
 
   @override
-  List<Object?> get props => [lastVersion, updateType, minRequiredVersion, title, message];
+  List<Object?> get props => [lastVersion, updateType, minRequiredVersion, title, message, storeUrl];
 }
 
 class VersionInfoConvertor implements JsonConverter<VersionInfoEntity, Map<String, dynamic>> {
@@ -36,6 +38,7 @@ class VersionInfoConvertor implements JsonConverter<VersionInfoEntity, Map<Strin
       minRequiredVersion: json['min_required_version'] as String? ?? '',
       title: json['title'] as String? ?? '',
       message: json['message'] as String? ?? '',
+      storeUrl: json['store_url'] as String? ?? '',
     );
   }
 
@@ -47,6 +50,7 @@ class VersionInfoConvertor implements JsonConverter<VersionInfoEntity, Map<Strin
       'min_required_version': object.minRequiredVersion,
       'title': object.title,
       'message': object.message,
+      'store_url': object.storeUrl,
     };
   }
 }

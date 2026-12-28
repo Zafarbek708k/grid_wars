@@ -6,6 +6,7 @@ import '../../daily_challenge/domain/services/daily_challenge_service.dart';
 import '../../game_stats/domain/services/game_stats_service.dart';
 import '../data/farm_save_repository.dart';
 import '../domain/farm_engine.dart';
+import '../domain/farm_balance.dart';
 import '../domain/farm_levels.dart';
 import '../domain/farm_types.dart';
 
@@ -53,8 +54,7 @@ class FarmCubit extends Cubit<int> {
     _resume = j['activeRun'] == null ? null : Map<String, dynamic>.from(j['activeRun'] as Map);
   }
 
-  bool get canContinue =>
-      _resume != null || (engine != null && (engine!.playing || engine!.status == FarmStatus.paused));
+  bool get canContinue => _resume != null || (engine != null && (engine!.playing || engine!.status == FarmStatus.paused));
   bool get readOnly => loading || _closing || isClosed || repository.futureVersion;
   void start(int id) {
     if (readOnly || id > unlocked || id < 1) return;
@@ -172,6 +172,30 @@ class FarmCubit extends Cubit<int> {
     refresh();
   }
 
+  bool canReceiveAdBonus(String runId) {
+    final e = engine;
+    return !readOnly &&
+        !inMenu &&
+        !tutorial &&
+        e != null &&
+        e.runId == runId &&
+        e.status == FarmStatus.paused &&
+        (e.counters['rewardedBonus'] ?? 0) == 0;
+  }
+
+  /// Called only by the SDK's earned-reward callback. The receipt is part of
+  /// the existing save, so returning to this run cannot claim it a second time.
+  bool grantAdBonus(String runId) {
+    if (!canReceiveAdBonus(runId)) return false;
+    final e = engine!;
+    e.coins += FarmBalance.rewardedCoins;
+    e.count('rewardedBonus');
+    // Bonus coins are not market revenue and must not complete sell objectives.
+    refresh();
+    unawaited(save());
+    return true;
+  }
+
   void _finish() {
     final e = engine!;
     if (_finishedRun == e.runId) return;
@@ -217,9 +241,7 @@ class FarmCubit extends Cubit<int> {
     final revision = ++_saveRevision;
     saving = true;
     // Enqueue synchronously in the repository, including saves made by close().
-    final result = repository
-        .save(snapshot)
-        .then<bool>((_) => true, onError: (Object error, StackTrace stack) => false);
+    final result = repository.save(snapshot).then<bool>((_) => true, onError: (Object error, StackTrace stack) => false);
     final reported = result.then((ok) {
       if (revision == _saveRevision) {
         saveError = !ok;

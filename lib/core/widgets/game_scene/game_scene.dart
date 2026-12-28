@@ -17,6 +17,7 @@ class GameScene extends StatelessWidget {
     this.actions = const [],
     this.minBodyHeight = 620,
     this.naturalBody = false,
+    this.showIntroduction = true,
   });
   final HomeScreenApps game;
   final Widget body;
@@ -24,6 +25,7 @@ class GameScene extends StatelessWidget {
   final List<Widget> actions;
   final double minBodyHeight;
   final bool naturalBody;
+  final bool showIntroduction;
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +76,7 @@ class GameScene extends StatelessWidget {
                             width: width,
                             child: Column(
                               children: [
-                                Padding(
+                                if (showIntroduction) Padding(
                                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
                                   child: Row(
                                     children: [
@@ -104,7 +106,7 @@ class GameScene extends StatelessWidget {
                                   body
                                 else
                                   SizedBox(
-                                    height: math.max(minBodyHeight * textScale, constraints.maxHeight - 84),
+                                    height: math.max(minBodyHeight * textScale, constraints.maxHeight - (showIntroduction ? 84 : 0)),
                                     child: body,
                                   ),
                                 if (footer != null && footerInline)

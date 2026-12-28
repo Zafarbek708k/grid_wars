@@ -9,6 +9,8 @@ class SudokuState extends Equatable {
   final int? selectedCol;
   final int mistakes;
   final bool isSolved;
+  final bool soundEnabled;
+  final int rewardsReceived;
 
   const SudokuState({
     this.difficulty = SudokuDifficulty.easy,
@@ -19,6 +21,8 @@ class SudokuState extends Equatable {
     this.selectedCol,
     this.mistakes = 0,
     this.isSolved = false,
+    this.soundEnabled = true,
+    this.rewardsReceived = 0,
   });
 
   bool isGiven(int row, int col) => givens[row][col] != 0;
@@ -27,6 +31,8 @@ class SudokuState extends Equatable {
     final value = board[row][col];
     return value != 0 && value != solution[row][col];
   }
+
+  int get wrongNumbers => board.indexed.fold(0, (count, row) => count + row.$2.indexed.where((cell) => hasError(row.$1, cell.$1)).length);
 
   SudokuState copyWith({
     SudokuDifficulty? difficulty,
@@ -38,6 +44,8 @@ class SudokuState extends Equatable {
     bool clearSelection = false,
     int? mistakes,
     bool? isSolved,
+    bool? soundEnabled,
+    int? rewardsReceived,
   }) {
     return SudokuState(
       difficulty: difficulty ?? this.difficulty,
@@ -48,9 +56,22 @@ class SudokuState extends Equatable {
       selectedCol: clearSelection ? null : (selectedCol ?? this.selectedCol),
       mistakes: mistakes ?? this.mistakes,
       isSolved: isSolved ?? this.isSolved,
+      soundEnabled: soundEnabled ?? this.soundEnabled,
+      rewardsReceived: rewardsReceived ?? this.rewardsReceived,
     );
   }
 
   @override
-  List<Object?> get props => [difficulty, givens, solution, board, selectedRow, selectedCol, mistakes, isSolved];
+  List<Object?> get props => [
+    difficulty,
+    givens,
+    solution,
+    board,
+    selectedRow,
+    selectedCol,
+    mistakes,
+    isSolved,
+    soundEnabled,
+    rewardsReceived,
+  ];
 }
