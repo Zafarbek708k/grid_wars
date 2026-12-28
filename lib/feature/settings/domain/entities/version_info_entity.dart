@@ -20,10 +20,18 @@ class VersionInfoEntity extends Equatable {
   });
 
   @override
-  List<Object?> get props => [lastVersion, updateType, minRequiredVersion, title, message, storeUrl];
+  List<Object?> get props => [
+    lastVersion,
+    updateType,
+    minRequiredVersion,
+    title,
+    message,
+    storeUrl,
+  ];
 }
 
-class VersionInfoConvertor implements JsonConverter<VersionInfoEntity, Map<String, dynamic>> {
+class VersionInfoConvertor
+    implements JsonConverter<VersionInfoEntity, Map<String, dynamic>> {
   const VersionInfoConvertor();
 
   @override

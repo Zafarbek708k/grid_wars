@@ -6,10 +6,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:grid_wars/core/router/app_router.dart';
 import 'package:grid_wars/core/theme/dark.dart';
 import 'package:grid_wars/core/theme/light.dart';
+import 'package:grid_wars/core/widgets/app_update_gate.dart';
 import 'package:grid_wars/feature/init/pages/splash.dart';
 import 'package:grid_wars/feature/navigation/presentation/blocs/navigator_cubit.dart';
 import 'package:grid_wars/feature/settings/presentation/blocs/app_config_bloc/app_config_bloc.dart';
 import 'package:grid_wars/feature/settings/presentation/blocs/app_setting_bloc/app_setting_bloc.dart';
+
+final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
 class GridWarsGame extends StatelessWidget {
   const GridWarsGame({super.key, required this.analytics});
@@ -38,10 +41,17 @@ class GridWarsGame extends StatelessWidget {
           return MaterialApp(
             title: 'GridArena',
             debugShowCheckedModeBanner: false,
+            navigatorKey: _rootNavigatorKey,
             onGenerateRoute: AppRouter.onGenerateRoute,
+            builder: (context, child) => AppUpdateGate(
+              navigatorKey: _rootNavigatorKey,
+              child: child ?? const SizedBox.shrink(),
+            ),
             darkTheme: Dark.theme(),
             theme: Light.theme(),
-            navigatorObservers: [FirebaseAnalyticsObserver(analytics: analytics)],
+            navigatorObservers: [
+              FirebaseAnalyticsObserver(analytics: analytics),
+            ],
             locale: context.locale,
             supportedLocales: context.supportedLocales,
             localizationsDelegates: context.localizationDelegates,

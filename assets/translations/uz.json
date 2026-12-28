@@ -1,5 +1,15 @@
 {
   "app_name": "GridArena",
+  "appUpdate": {
+    "requiredTitle": "Ilovani yangilash kerak",
+    "optionalTitle": "Yangi versiya mavjud",
+    "requiredMessage": "GridArena’da davom etish uchun ilovani yangilang.",
+    "optionalMessage": "Yangi imkoniyatlar va tuzatishlarni olish uchun yangilang.",
+    "version": "Versiya",
+    "updateNow": "Hozir yangilash",
+    "later": "Keyinroq",
+    "storeError": "Do‘kon ochilmadi. Qayta urinib ko‘ring."
+  },
   "privacyLinks": {
     "description": "O‘yin ma’lumotlari, ixtiyoriy reklama va Google xizmatlari haqida o‘qing yoki yordam oling.",
     "support": "Yordam va aloqa",

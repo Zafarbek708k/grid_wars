@@ -1,5 +1,15 @@
 {
   "app_name": "GridArena",
+  "appUpdate": {
+    "requiredTitle": "Update required",
+    "optionalTitle": "A new version is available",
+    "requiredMessage": "Update GridArena to continue playing.",
+    "optionalMessage": "Update now to get the latest improvements and fixes.",
+    "version": "Version",
+    "updateNow": "Update now",
+    "later": "Maybe later",
+    "storeError": "The store could not be opened. Please try again."
+  },
   "privacyLinks": {
     "description": "Learn how game progress, optional ads and Google services use information, or contact support.",
     "support": "Help and support",
