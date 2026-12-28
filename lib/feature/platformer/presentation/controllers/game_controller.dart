@@ -12,6 +12,8 @@ import 'package:grid_wars/feature/platformer/domain/entities/player_model.dart';
 import 'package:grid_wars/feature/platformer/domain/entities/power_up_model.dart';
 import 'package:grid_wars/feature/platformer/domain/physics/collision_engine.dart';
 
+part 'game_interactions.dart';
+
 enum GameStatus { ready, playing, paused, levelComplete, gameOver }
 
 class GameController extends ChangeNotifier {
@@ -19,8 +21,7 @@ class GameController extends ChangeNotifier {
   late PlayerModel player;
 
   int _currentLevelIndex = 0;
-  bool get isLastLevel =>
-      _currentLevelIndex >= platformerLevelBuilders.length - 1;
+  bool get isLastLevel => _currentLevelIndex >= platformerLevelBuilders.length - 1;
 
   final List<PowerUpModel> activePowerUps = [];
 
@@ -84,6 +85,13 @@ class GameController extends ChangeNotifier {
       _lastElapsed = null;
       notifyListeners();
     }
+  }
+
+  int get lifeBonusLimit => _status == GameStatus.paused ? 9 - player.lives : 0;
+  void addLives(int count) {
+    if (count <= 0 || count > lifeBonusLimit) return;
+    player.lives += count;
+    notifyListeners();
   }
 
   void resumeGame() {
@@ -157,9 +165,7 @@ class GameController extends ChangeNotifier {
     // Strict No-Double-Jump rule: must be grounded
     if (!player.isGrounded) return;
 
-    final double jumpForce = player.isBig
-        ? GameConfig.jumpForceBig
-        : GameConfig.jumpForce;
+    final double jumpForce = player.isBig ? GameConfig.jumpForceBig : GameConfig.jumpForce;
     player.velocityY = -jumpForce;
     player.isGrounded = false;
     player.isJumping = true;
@@ -167,9 +173,7 @@ class GameController extends ChangeNotifier {
   }
 
   void _updateHorizontalVelocity() {
-    final double speed = player.isBig
-        ? GameConfig.playerSpeedBig
-        : GameConfig.playerSpeed;
+    final double speed = player.isBig ? GameConfig.playerSpeedBig : GameConfig.playerSpeed;
     if (_isMovingLeft && !_isMovingRight) {
       player.velocityX = -speed;
       player.isMoving = true;
@@ -299,93 +303,6 @@ class GameController extends ChangeNotifier {
     // 5. Pit hazard check (falling off the bottom of the world)
     if (player.y > level.worldHeight + 80) {
       _handlePlayerDeath();
-    }
-  }
-
-  void _hitBlockFromBelow(PlatformModel platform) {
-    if (platform.type != PlatformType.questionBlock || platform.isUsed) return;
-
-    platform.isUsed = true;
-    switch (platform.bonusType) {
-      case BonusType.coin:
-        _coins++;
-        player.score += GameConfig.scoreCoin;
-        break;
-      case BonusType.mushroom:
-        activePowerUps.add(
-          PowerUpModel(
-            id: '${platform.id}_mushroom',
-            x: platform.x + (platform.width - 30.0) / 2,
-            y: platform.top - 30.0,
-          ),
-        );
-        break;
-      case null:
-        break;
-    }
-  }
-
-  void _checkCollectibles() {
-    for (final coin in level.coins) {
-      if (!coin.collected &&
-          CollisionEngine.isColliding(player.rect, coin.rect)) {
-        coin.collected = true;
-        _coins++;
-        player.score += GameConfig.scoreCoin;
-      }
-    }
-
-    if (activePowerUps.isEmpty) return;
-    activePowerUps.removeWhere((powerUp) {
-      if (CollisionEngine.isColliding(player.rect, powerUp.rect)) {
-        player.grow();
-        player.score += GameConfig.scorePowerUp;
-        return true;
-      }
-      return false;
-    });
-  }
-
-  void _checkTurtleCollisions(double previousPlayerBottom) {
-    for (final turtle in level.turtles) {
-      if (turtle.defeated ||
-          !CollisionEngine.isColliding(player.rect, turtle.rect)) {
-        continue;
-      }
-
-      final bool stomped =
-          player.velocityY >= 0 && previousPlayerBottom <= turtle.rect.top + 8;
-      if (stomped) {
-        turtle.defeated = true;
-        player.velocityY =
-            -(player.isBig ? GameConfig.jumpForceBig : GameConfig.jumpForce) *
-            0.48;
-        player.isGrounded = false;
-        player.isJumping = true;
-        player.score += GameConfig.scoreEnemyDefeat;
-      } else if (!player.isInvulnerable) {
-        if (player.isBig) {
-          player.shrink();
-          _invulnerabilityLeft = 1.2;
-          player.isInvulnerable = true;
-        } else {
-          _handlePlayerDeath();
-        }
-      }
-    }
-  }
-
-  void _checkFinishCollision() {
-    if (CollisionEngine.isColliding(player.rect, level.finishPoint.rect)) {
-      _status = GameStatus.levelComplete;
-      _ticker?.stop();
-      // Add level clear score bonus
-      player.score +=
-          1000 + (_timeRemaining * GameConfig.scoreTimeBonusMultiplier);
-      unawaited(DailyChallengeService.notifyGameCompleted('mario2D'));
-      unawaited(
-        GameStatsService.recordCompletion('mario2D', value: player.score),
-      );
     }
   }
 

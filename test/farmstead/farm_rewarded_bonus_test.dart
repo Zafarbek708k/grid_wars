@@ -17,6 +17,20 @@ void main() {
     await StorageRepository.deleteString(FarmSaveRepository.backup);
   });
 
+  test('a large reward also consumes the shared farm receipt', () async {
+    final c = FarmCubit();
+    addTearDown(c.close);
+    await c.ready;
+    c.start(1);
+    c.dismissTutorial();
+    c.pause();
+    final e = c.engine!;
+    final coins = e.coins;
+    expect(c.grantAdBonus(e.runId, large: true), isTrue);
+    expect(e.coins, coins + FarmBalance.largeRewardedCoins);
+    expect(c.grantAdBonus(e.runId), isFalse);
+  });
+
   test('reward coins and the once-per-run receipt survive reopening', () async {
     final first = FarmCubit();
     await first.ready;

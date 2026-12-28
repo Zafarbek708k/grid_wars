@@ -1,3 +1,4 @@
+import 'package:grid_wars/core/service/half_speed.dart';
 import 'dart:ui' show Color;
 import 'dart:math' as math;
 
@@ -25,6 +26,13 @@ class TetrisGame extends FlameGame {
   late final TetrisEngine engine;
   late final TetrisBoard board;
 
+  final slowSeconds = HalfSpeed();
+  int get bonusLimit => isLoaded && cubit.state.isPaused && !cubit.state.isGameOver && slowSeconds.value == 0 ? 30 : 0;
+  void grantBonus(int seconds) {
+    if (seconds <= 0 || seconds > bonusLimit) return;
+    slowSeconds.start(seconds);
+  }
+
   double _stepTimer = 0;
 
   @override
@@ -34,7 +42,8 @@ class TetrisGame extends FlameGame {
     final double cellSize = math.min(size.x / engine.columns, size.y / engine.rows);
     final double boardWidth = cellSize * engine.columns;
     final double boardHeight = cellSize * engine.rows;
-    board = TetrisBoard(engine: engine, cellSize: cellSize)..position = Vector2((size.x - boardWidth) / 2, (size.y - boardHeight) / 2);
+    board = TetrisBoard(engine: engine, cellSize: cellSize)
+      ..position = Vector2((size.x - boardWidth) / 2, (size.y - boardHeight) / 2);
     await add(board);
     _fitBoard();
     _syncCubit();
@@ -66,6 +75,7 @@ class TetrisGame extends FlameGame {
   void hardDrop() => _act(() => engine.hardDrop());
 
   void restart() {
+    slowSeconds.start(0);
     if (!isLoaded || cubit.isClosed) return;
     engine.reset();
     _stepTimer = 0;
@@ -83,7 +93,12 @@ class TetrisGame extends FlameGame {
     if (engine.isGameOver) {
       cubit.gameOver(score: engine.score);
     } else {
-      cubit.sync(score: engine.score, level: engine.level, lines: engine.linesCleared, next: engine.nextType.name.toUpperCase());
+      cubit.sync(
+        score: engine.score,
+        level: engine.level,
+        lines: engine.linesCleared,
+        next: engine.nextType.name.toUpperCase(),
+      );
     }
   }
 
@@ -92,7 +107,7 @@ class TetrisGame extends FlameGame {
     super.update(dt);
     if (!isLoaded || cubit.isClosed || cubit.state.isGameOver || cubit.state.isPaused) return;
 
-    _stepTimer += dt;
+    _stepTimer += slowSeconds.advance(dt);
     final double interval = config.dropInterval(engine.level);
     if (_stepTimer < interval) return;
     _stepTimer = 0;

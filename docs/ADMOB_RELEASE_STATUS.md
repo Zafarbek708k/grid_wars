@@ -13,12 +13,17 @@ bajarildi deb hisoblanmagan.
 | Android App ID | `ca-app-pub-8502761848934138~1183219450`, asosiy manifestda |
 | Android Rewarded ID | `ca-app-pub-8502761848934138/6691243148`, release uchun |
 | Debug/profile | Google rasmiy test ad-unitlari; production ID ishlatilmaydi |
-| SDK boshqaruvi | Markaziy service; initialize faqat ixtiyoriy bonus oqimida |
+| SDK boshqaruvi | Markaziy service; init faqat Home yoki foydalanuvchi tanlagan bonus oqimida, startup/splashni to‘smaydi |
 | UMP | Har ishga tushishda kutmasdan refresh; ad requestdan oldin SDK ruxsati; Profile privacy options |
 | Rewarded lifecycle | Bir vaqtning o‘zida bitta oqim; kechikkan load uchun dispose; bonus faqat SDK callback orqali |
 | Offline | Asosiy o‘yin reklama yoki internetga bog‘lanmagan |
-| Bonuslar | Farmstead: bir raundga 100 tanga; Sudoku gift: katak ochish, xato raqamlarni o‘chirish, xatolarni nolga tushirish |
-| Sudoku banner | Android: `ca-app-pub-8502761848934138/5924794684`; debugda test ID, iOS production o‘chiq |
+| Bonuslar | [Barcha faol o‘yinlardagi bonuslar](ADMOB_AD_FORMATS.md#in-game-offers) |
+| Kunlik topshiriq, Profil va o‘yin bannerlari | Android: `ca-app-pub-8502761848934138/5924794684`; debugda test ID, iOS production o‘chiq |
+| Interstitial | `ca-app-pub-8502761848934138/8291937728`; natijadan keyingi o‘tishda, cheklangan chastotada |
+| Rewarded interstitial | `ca-app-pub-8502761848934138/1200961941`; bonus ko‘rsatilgach va foydalanuvchi tasdiqlagach |
+| Native advanced | `ca-app-pub-8502761848934138/5958464605`; Home grid ichidagi aniq “Reklama” deb belgilangan qator |
+| App open | `ca-app-pub-8502761848934138/9706137923`; fon holatidan qaytib, Home ochiq bo‘lgandagina |
+| Android Advertising ID | Asosiy manifestda `com.google.android.gms.permission.AD_ID` mavjud |
 | Developer website | `https://zafarbek708k.github.io/` |
 | app-ads.txt | Domen ildizida to‘g‘ri publisher satri bilan e’lon qilingan |
 | Yangi Privacy Policy | `docs/PRIVACY_POLICY.md`, developer saytidagi `/privacy-policy.html` e’lon qilingan va HTTP 200 bilan tekshirilgan |
@@ -100,6 +105,13 @@ Foydalanuvchi talabi bo‘yicha run, build va test bajarilmagan. Faqat static an
 `dart analyze lib test` natijasi: **No issues found**. SDK paketining source va
 plugin ro‘yxatida mavjudligi native build yoki reklama qurilmada tekshirilganini
 anglatmaydi.
-Sudoku uchun yangi talab bo‘yicha banner qo‘shildi; qolgan bonuslar faqat
-foydalanuvchi tanlaydigan Rewarded Ads orqali. App-open yoki avtomatik
-interstitial qo‘shilmadi. Ushbu o‘zgarishlarda ham run/build/test bajarilmagan.
+O‘yinlar, kunlik topshiriq va profil uchun banner, Android uchun interstitial, rewarded interstitial, native
+advanced va app-open birliklari kodga qo‘shilgan. Oddiy interstitial natija
+ekranidan keyingi o‘tish bilan cheklangan; app-open faol o‘yin ustida
+ko‘rsatilmaydi. Rewarded interstitial foydalanuvchiga aniq bonus va skip
+tanlovini ko‘rsatadi. Batafsil joylashuv va tekshiruv ro‘yxati
+[`ADMOB_AD_FORMATS.md`](ADMOB_AD_FORMATS.md) faylida.
+
+Bu o‘zgarishlarda run/build/test bajarilmagan. Faqat Dart static analyze
+so‘ralgan; native rendering, reklama to‘lishi va AdMob/Play Console tasdiqlari
+qurilma yoki konsolda alohida tekshirilishi kerak.

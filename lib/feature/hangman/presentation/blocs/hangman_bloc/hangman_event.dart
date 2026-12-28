@@ -13,3 +13,9 @@ class GuessLetter$HangmanEvent extends HangmanEvent {
 class NewGame$HangmanEvent extends HangmanEvent {
   const NewGame$HangmanEvent();
 }
+
+final class _Bonus extends HangmanEvent {
+  const _Bonus(this.count, this.snapshot);
+  final int count;
+  final HangmanState snapshot;
+}

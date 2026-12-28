@@ -1,3 +1,4 @@
+import 'package:grid_wars/core/service/half_speed.dart';
 import 'dart:ui' show Color;
 import 'dart:math' as math;
 
@@ -25,6 +26,13 @@ class SnakeGame extends FlameGame {
 
   late final SnakeEngine engine;
   late final SnakeBoard board;
+
+  final slowSeconds = HalfSpeed();
+  int get bonusLimit => isLoaded && cubit.state.isPaused && !cubit.state.isGameOver && slowSeconds.value == 0 ? 30 : 0;
+  void grantBonus(int seconds) {
+    if (seconds <= 0 || seconds > bonusLimit) return;
+    slowSeconds.start(seconds);
+  }
 
   double _stepTimer = 0;
 
@@ -59,6 +67,7 @@ class SnakeGame extends FlameGame {
   }
 
   void restart() {
+    slowSeconds.start(0);
     if (!isLoaded || cubit.isClosed) return;
     engine.reset();
     _stepTimer = 0;
@@ -69,7 +78,7 @@ class SnakeGame extends FlameGame {
     super.update(dt);
     if (!isLoaded || cubit.isClosed || cubit.state.isGameOver || cubit.state.isPaused) return;
 
-    _stepTimer += dt;
+    _stepTimer += slowSeconds.advance(dt);
     final double interval = config.stepInterval(cubit.state.score);
     if (_stepTimer < interval) return;
     _stepTimer = 0;

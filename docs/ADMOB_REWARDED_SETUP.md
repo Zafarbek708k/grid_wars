@@ -1,22 +1,27 @@
-# GridArena rewarded bonuses and Sudoku banner
+# GridArena AdMob placements
 
 ## Player experience
 
-- Home cards with an enabled rewarded placement have a gold raised frame and a
-  localized ad badge. A long-press tooltip and accessibility hint explain that
-  the bonus is optional. Disabled platforms/configurations show regular cards.
-- **Farmstead:** the pause panel offers **100 coins once per run**. The existing
-  farm save stores both the coins and the claimed-reward counter. Bonus coins do
-  not count as market income for objectives.
-- **Sudoku:** the AppBar gift opens three opt-in choices: reveal one cell, erase
-  incorrect numbers, or reset the mistakes counter while retaining the board.
-  Resetting/changing puzzles invalidates old rewards. Each claim is deduplicated.
-  Difficulty and sound are stored locally and changed from the settings sheet.
-- **Sudoku banner:** separate 320×50 placement below the board and above the
-  number pad, with space separating it from controls. Space is reserved while
-  loading; failed/unavailable ads collapse. No reward is granted for banner views.
-- Players choose the button themselves. There are no app-open ads, automatic
-  interstitials, or fullscreen ads triggered on restart, level completion, or navigation.
+- Home uses the same raised 3D style for all game cards. Only the separate
+  native ad row carries an advertising label.
+- The [in-game offers table](ADMOB_AD_FORMATS.md#in-game-offers) documents
+  both reward sizes and game-specific limits.
+- Farmstead's gift menu offers 100 or 200 coins once per run. The game saves
+  the claim with the farm. Coins from ads never count as sales.
+- Sudoku offers one or three cells, clearing wrong numbers or resetting the
+  mistake counter. Changing the puzzle invalidates old claims.
+- Banners have their own space on Daily Challenge, Profile and supported
+  game screens. Failed ads collapse without granting rewards.
+- Rewarded interstitials explain the bonus and offer a Skip action before
+  requesting an ad.
+- **Native advanced:** a clearly labelled full-width native-template ad row is
+  inserted between sections of the Home game grid. Failed requests collapse.
+- **Interstitial:** can appear at a replay/Home choice on a result screen, only
+  at most every third result action and once per four minutes. If it is not
+  ready, the player's selected action continues immediately.
+- **App open:** considered only on background-to-foreground return when the
+  Home tab is selected. It is skipped while a game route or required update is
+  visible, and is never shown on a cold launch.
 - Starting, resuming, and finishing games never depends on the ad SDK or internet.
   Loading/consent failures leave normal gameplay available. Closing an ad without
   an earned-reward callback does not grant a bonus.
@@ -49,6 +54,19 @@ Android Banner ad unit: `ca-app-pub-8502761848934138/5924794684`.
 Debug/profile use Google test banner units; iOS production remains disabled.
 The banner uses the same SDK initialization and UMP gate, and never opens a
 consent form automatically. The gift/privacy flow collects any required choice.
+
+The additional Android release units are:
+
+| Format | ID | Configuration key |
+| --- | --- | --- |
+| Interstitial | `ca-app-pub-8502761848934138/8291937728` | `ADMOB_ANDROID_INTERSTITIAL_ID` |
+| Rewarded interstitial | `ca-app-pub-8502761848934138/1200961941` | `ADMOB_ANDROID_REWARDED_INTERSTITIAL_ID` |
+| Native advanced | `ca-app-pub-8502761848934138/5958464605` | `ADMOB_ANDROID_NATIVE_ID` |
+| App open | `ca-app-pub-8502761848934138/9706137923` | `ADMOB_ANDROID_APP_OPEN_ID` |
+
+`config/admob.example.json` lists all Dart define names. Debug/profile use
+Google's official test units. iOS release ads remain disabled until separate
+iOS production IDs and an iOS App ID are configured.
 
 One rewarded unit can serve the bonus placements; the promised in-game reward is
 applied only from `onUserEarnedReward`.
@@ -146,6 +164,10 @@ account-owner, iOS, and device-verification tasks.
 - `lib/core/ads/rewarded_ads_service.dart`: lazy initialization, load/show, rewards,
   exclusive fullscreen flow, errors, and resource disposal.
 - `lib/core/ads/rewarded_bonus_button.dart`: explicit, localized opt-in control.
+- `lib/core/ads/interstitial_ads_service.dart`: rate-limited result transitions.
+- `lib/core/ads/rewarded_interstitial_bonus_button.dart`: explicit reward and skip prompt.
+- `lib/core/ads/native_home_ad_card.dart`: labelled native Home-grid ad row.
+- `lib/core/ads/app_open_ads_service.dart`: safe Home-only foreground handling.
 - `lib/core/ads/ad_privacy_options.dart`: Profile privacy entry point.
 - Farmstead Cubit and Sudoku Bloc: reward validation against the original run.
 

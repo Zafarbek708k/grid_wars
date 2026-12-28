@@ -47,6 +47,20 @@ void main() {
     if (!bloc.isClosed) await bloc.close();
   });
 
+  test('three-cell reward fills exactly three cells for one claim', () async {
+    final before = bloc.state;
+    final (r, c) = editableCell();
+    await send(SelectCell$SudokuEvent(row: r, col: c));
+    final after = await send(reward(SudokuBonus.revealThree));
+    expect(after.rewardsReceived, 1);
+    expect(after.board[r][c], after.solution[r][c]);
+    expect([
+      for (var row = 0; row < 9; row++)
+        for (var col = 0; col < 9; col++)
+          if (before.board[row][col] != after.board[row][col]) after.board[row][col],
+    ], hasLength(3));
+  });
+
   test('a hint fills exactly one cell and keeps givens and mistakes', () async {
     final before = bloc.state;
     final after = await send(reward(SudokuBonus.revealCell));

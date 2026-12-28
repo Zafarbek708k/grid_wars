@@ -1,3 +1,4 @@
+import 'package:grid_wars/core/ads/game_banner_ad.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -46,6 +47,7 @@ class _DailyChallengeViewState extends State<_DailyChallengeView> with WidgetsBi
 
   @override
   Widget build(BuildContext context) {
+    final inset = ((MediaQuery.sizeOf(context).width - 320) / 2).clamp(0.0, 16.0);
     return BlocListener<BottomNavigationBarCubit, BottomNavigationBarState>(
       listenWhen: (previous, current) => previous.index != current.index && current.index == 1,
       listener: (context, _) => context.read<DailyChallengeCubit>().refresh(),
@@ -57,7 +59,7 @@ class _DailyChallengeViewState extends State<_DailyChallengeView> with WidgetsBi
         body: BlocBuilder<DailyChallengeCubit, DailyChallengeState>(
           builder: (context, state) {
             return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 160),
+              padding: EdgeInsets.fromLTRB(inset, 10, inset, 160),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -75,7 +77,15 @@ class _DailyChallengeViewState extends State<_DailyChallengeView> with WidgetsBi
                     },
                   ),
                   const SizedBox(height: 24),
-                  DailyChallengeStats(streak: state.currentStreak, best: state.longestStreak, total: state.totalCompleted),
+                  BlocSelector<BottomNavigationBarCubit, BottomNavigationBarState, bool>(
+                    selector: (s) => s.index == 1,
+                    builder: (_, active) => active ? const GameBannerAd() : const SizedBox.shrink(),
+                  ),
+                  DailyChallengeStats(
+                    streak: state.currentStreak,
+                    best: state.longestStreak,
+                    total: state.totalCompleted,
+                  ),
                   const SizedBox(height: 22),
                   DailyChallengeWeek(days: state.lastSevenDays),
                 ],

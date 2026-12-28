@@ -1,12 +1,12 @@
 import 'package:grid_wars/core/constants/app_icons.dart';
 
 enum HomeScreenApps {
-  farmstead(icon: AppIcons.farmstead, name: "Farmstead", rating: 5, isActive: true, hasRewardedBonus: true),
+  farmstead(icon: AppIcons.farmstead, name: "Farmstead", rating: 5, isActive: true),
   mario2D(icon: AppIcons.game, name: "Super Platformer", rating: 5, isActive: true),
   ticTacToe(icon: AppIcons.ticTac, name: "Tic Tac Toe", rating: 5, isActive: true),
   fifteenPuzzle(icon: AppIcons.game, name: "15 Puzzle", rating: 4, isActive: true),
   chess(icon: AppIcons.chessRook, name: "Chess", rating: 5, isActive: true),
-  sudoku(icon: AppIcons.sudoku, name: "Sudoku", rating: 3, isActive: true, hasRewardedBonus: true),
+  sudoku(icon: AppIcons.sudoku, name: "Sudoku", rating: 3, isActive: true),
   math(icon: AppIcons.plusEqual, name: "Mental", rating: 5, isActive: true),
   nard(icon: AppIcons.dice5, name: "Nard", rating: 3, isActive: true),
   wordSearch(icon: AppIcons.language, name: "Word Search", rating: 4, isActive: true),
@@ -18,21 +18,12 @@ enum HomeScreenApps {
   tetris(icon: AppIcons.game, name: "Tetris", rating: 5, isActive: true),
   bubbleShooter(icon: AppIcons.game, name: "Bubble Shooter", rating: 4, isActive: true);
 
-  const HomeScreenApps({
-    required this.icon,
-    required this.name,
-    required this.rating,
-    required this.isActive,
-    this.hasRewardedBonus = false,
-  });
+  const HomeScreenApps({required this.icon, required this.name, required this.rating, required this.isActive});
 
   final String icon;
   final String name;
   final int rating;
   final bool isActive;
-
-  /// Optional earned-reward placement, not an automatic ad or paid game.
-  final bool hasRewardedBonus;
 
   /// Full-color library art; small SVGs remain for monochrome interface symbols.
   String get artwork => switch (this) {

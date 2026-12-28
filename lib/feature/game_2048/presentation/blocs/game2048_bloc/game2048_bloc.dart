@@ -19,6 +19,7 @@ const String _bestScoreKey = 'game_2048_best_score';
 
 class Game2048Bloc extends Bloc<Game2048Event, Game2048State> {
   Game2048Bloc({Random? random}) : _random = random ?? Random(), super(const Game2048State()) {
+    on<_Bonus>(_bonus);
     on<NewGame$Game2048Event>(_newGame);
     on<Move$Game2048Event>(_move);
 
@@ -33,7 +34,13 @@ class Game2048Bloc extends Bloc<Game2048Event, Game2048State> {
     board = Game2048Engine.withRandomTile(board, _random);
 
     emit(
-      Game2048State(board: board, score: 0, best: StorageRepository.getInt(_bestScoreKey, defValue: 0), isGameOver: false, hasWon: false),
+      Game2048State(
+        board: board,
+        score: 0,
+        best: StorageRepository.getInt(_bestScoreKey, defValue: 0),
+        isGameOver: false,
+        hasWon: false,
+      ),
     );
   }
 
@@ -55,6 +62,29 @@ class Game2048Bloc extends Bloc<Game2048Event, Game2048State> {
       unawaited(StorageRepository.putInt(_bestScoreKey, newBest));
     }
 
-    emit(state.copyWith(board: boardWithNewTile, score: newScore, best: newBest, hasWon: hasWon, isGameOver: isGameOver));
+    emit(
+      state.copyWith(board: boardWithNewTile, score: newScore, best: newBest, hasWon: hasWon, isGameOver: isGameOver),
+    );
+  }
+
+  int get bonusLimit => state.isGameOver ? 0 : max(0, state.board.expand((row) => row).where((v) => v > 0).length - 1);
+  void grantBonus(int count) => add(_Bonus(count, state));
+
+  void _bonus(_Bonus event, Emitter<Game2048State> emit) {
+    final count = event.count;
+    if (!identical(event.snapshot, state) || count <= 0 || count > bonusLimit) return;
+    final board = [
+      for (final row in state.board) [...row],
+    ];
+    final cells = [
+      for (var r = 0; r < board.length; r++)
+        for (var c = 0; c < board[r].length; c++)
+          if (board[r][c] > 0) (r, c),
+    ];
+    cells.sort((a, b) => board[a.$1][a.$2].compareTo(board[b.$1][b.$2]));
+    for (final (r, c) in cells.take(count)) {
+      board[r][c] = 0;
+    }
+    emit(state.copyWith(board: board));
   }
 }

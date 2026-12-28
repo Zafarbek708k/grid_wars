@@ -19,12 +19,18 @@ class InActiveGameCard extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(23),
           gradient: LinearGradient(
-            colors: [Color.alphaBlend(accent.withValues(alpha: 0.13), const Color(0xff243344)), const Color(0xff15202e)],
+            colors: [
+              Color.alphaBlend(accent.withValues(alpha: 0.13), const Color(0xff243344)),
+              const Color(0xff15202e),
+            ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
-          border: Border.all(color: accent.withValues(alpha: 0.23), width: 1.2),
-          boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 14, offset: Offset(3, 7))],
+          border: Border.all(color: accent.withValues(alpha: 0.55), width: 1.8),
+          boxShadow: [
+            BoxShadow(color: Color.lerp(accent, const Color(0xff0c1729), .7)!, offset: const Offset(0, 4)),
+            const BoxShadow(color: Color(0x33000000), blurRadius: 14, offset: Offset(3, 7)),
+          ],
         ),
         child: LayoutBuilder(
           builder: (context, constraints) => Stack(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:grid_wars/core/ads/app_open_ads_service.dart';
 import 'package:grid_wars/feature/navigation/presentation/blocs/navigator_cubit.dart';
 import 'package:grid_wars/feature/navigation/presentation/presentation/arcade_navigation_bar.dart';
 import 'package:grid_wars/feature/navigation/presentation/presentation/home_tab_controller_provider.dart';
@@ -13,10 +14,13 @@ class MainNavigation extends StatefulWidget {
   State<MainNavigation> createState() => _MainNavigationState();
 }
 
-class _MainNavigationState extends State<MainNavigation> with SingleTickerProviderStateMixin {
+class _MainNavigationState extends State<MainNavigation>
+    with SingleTickerProviderStateMixin, RouteAware {
   late final TabController _controller;
   late final ValueNotifier<bool> _canPop;
   late final ValueNotifier<int> _currentIndex;
+  PageRoute<dynamic>? _pageRoute;
+  final _appOpenAds = AppOpenAdsService.instance;
 
   final Map<NavBarEnum, GlobalKey<NavigatorState>> _navigatorKeys = {
     NavBarEnum.home: GlobalKey<NavigatorState>(),
@@ -29,18 +33,51 @@ class _MainNavigationState extends State<MainNavigation> with SingleTickerProvid
     super.initState();
     _canPop = ValueNotifier(true);
     _currentIndex = ValueNotifier(0);
-    _controller = TabController(length: 3, vsync: this, animationDuration: Duration.zero);
+    _appOpenAds.setHomeTabSelected(true);
+    _controller = TabController(
+      length: 3,
+      vsync: this,
+      animationDuration: Duration.zero,
+    );
     _controller.addListener(_onTabChange);
   }
 
   void _onTabChange() {
     final index = _controller.index;
     _currentIndex.value = index;
+    _appOpenAds.setHomeTabSelected(index == 0);
     _canPop.value = index == 0;
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route is PageRoute<dynamic> && !identical(route, _pageRoute)) {
+      if (_pageRoute != null) _appOpenAds.routeObserver.unsubscribe(this);
+      _pageRoute = route;
+      _appOpenAds.routeObserver.subscribe(this, route);
+      _appOpenAds.setMainRouteVisible(true);
+    }
+  }
+
+  @override
+  void didPush() => _appOpenAds.setMainRouteVisible(true);
+
+  @override
+  void didPushNext() => _appOpenAds.setMainRouteVisible(false);
+
+  @override
+  void didPopNext() => _appOpenAds.setMainRouteVisible(true);
+
+  @override
+  void didPop() => _appOpenAds.setMainRouteVisible(false);
+
+  @override
   void dispose() {
+    if (_pageRoute != null) _appOpenAds.routeObserver.unsubscribe(this);
+    _appOpenAds.setMainRouteVisible(false);
+    _appOpenAds.setHomeTabSelected(false);
     _controller.removeListener(_onTabChange);
     _controller.dispose();
     _canPop.dispose();
@@ -65,7 +102,9 @@ class _MainNavigationState extends State<MainNavigation> with SingleTickerProvid
               canPop: canPop,
               onPopInvokedWithResult: (bool didPop, result) async {
                 if (didPop) return;
-                final navigator = _navigatorKeys[NavBarEnum.values[_currentIndex.value]]!.currentState;
+                final navigator =
+                    _navigatorKeys[NavBarEnum.values[_currentIndex.value]]!
+                        .currentState;
                 final isFirstRoute = !(await navigator?.maybePop() ?? false);
                 if (isFirstRoute && context.mounted) {
                   context.read<BottomNavigationBarCubit>().changeIndex(0);
@@ -81,14 +120,20 @@ class _MainNavigationState extends State<MainNavigation> with SingleTickerProvid
               controller: _controller,
               physics: const NeverScrollableScrollPhysics(),
               children: NavBarEnum.values
-                  .map((tab) => TabNavigator(navigatorKey: _navigatorKeys[tab]!, tabItem: tab))
+                  .map(
+                    (tab) => TabNavigator(
+                      navigatorKey: _navigatorKeys[tab]!,
+                      tabItem: tab,
+                    ),
+                  )
                   .toList(),
             ),
             bottomNavigationBar: ValueListenableBuilder(
               valueListenable: _currentIndex,
               builder: (context, index, _) => ArcadeNavigationBar(
                 currentIndex: index,
-                onSelected: (index) => context.read<BottomNavigationBarCubit>().changeIndex(index),
+                onSelected: (index) =>
+                    context.read<BottomNavigationBarCubit>().changeIndex(index),
               ),
             ),
           ),

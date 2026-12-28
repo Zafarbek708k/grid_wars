@@ -1,5 +1,6 @@
 import 'dart:math' as math;
-import 'package:easy_localization/easy_localization.dart';
+import '../../ads/game_banner_ad.dart';
+export 'game_tools.dart';
 import 'package:flutter/material.dart';
 import '../../enums/home_screen_apps.dart';
 import '../buttons/clay_button.dart';
@@ -17,7 +18,6 @@ class GameScene extends StatelessWidget {
     this.actions = const [],
     this.minBodyHeight = 620,
     this.naturalBody = false,
-    this.showIntroduction = true,
   });
   final HomeScreenApps game;
   final Widget body;
@@ -25,120 +25,114 @@ class GameScene extends StatelessWidget {
   final List<Widget> actions;
   final double minBodyHeight;
   final bool naturalBody;
-  final bool showIntroduction;
 
   @override
   Widget build(BuildContext context) {
     final palette = GamePalette.forGame(game);
-    final artworkKey = game.artwork.split('/').last.split('.').first;
-    final textScale = math.max(1.0, MediaQuery.textScalerOf(context).scale(14) / 14);
-    final footerInline =
-        MediaQuery.sizeOf(context).height - MediaQuery.paddingOf(context).vertical < 480 || textScale > 1.5;
     return Scaffold(
       backgroundColor: palette.base,
       body: GameBackdrop(
         game: game,
         child: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, viewport) => Column(
-              children: [
-                SizedBox(
-                  height: 50,
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 50,
-                        child: ClayBackButton(
-                          color: Color.lerp(palette.accent, palette.base, .35)!,
-                          onTap: () => Navigator.of(context).maybePop(),
-                        ),
-                      ),
-                      Expanded(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            game.name,
-                            style: TextStyle(color: palette.paper, fontSize: 20, fontWeight: FontWeight.w900),
-                          ),
-                        ),
-                      ),
-                      if (actions.isEmpty) const SizedBox(width: 50) else ...actions,
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final width = math.min(constraints.maxWidth, 580.0);
-                      return SingleChildScrollView(
-                        child: Center(
-                          child: SizedBox(
-                            width: width,
-                            child: Column(
-                              children: [
-                                if (showIntroduction) Padding(
-                                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                                  child: Row(
-                                    children: [
-                                      Image.asset(
-                                        game.artwork,
-                                        width: 64,
-                                        height: 64,
-                                        cacheWidth: 192,
-                                        excludeFromSemantics: true,
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Text(
-                                          'gameScenes.$artworkKey'.tr(),
-                                          style: TextStyle(
-                                            color: palette.paper,
-                                            fontSize: 13,
-                                            height: 1.4,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                if (naturalBody)
-                                  body
-                                else
-                                  SizedBox(
-                                    height: math.max(minBodyHeight * textScale, constraints.maxHeight - (showIntroduction ? 84 : 0)),
-                                    child: body,
-                                  ),
-                                if (footer != null && footerInline)
-                                  Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 20), child: footer!),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                // A long translated button must remain reachable even in a short
-                // landscape window or when accessibility text is enlarged.
-                if (footer != null && !footerInline)
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxHeight: viewport.maxHeight * .28),
-                    child: SingleChildScrollView(
-                      primary: false,
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-                      child: Center(
-                        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 540), child: footer!),
+          child: Column(
+            children: [
+              SizedBox(
+                height: 50,
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 50,
+                      child: ClayBackButton(
+                        color: Color.lerp(palette.accent, palette.base, .35)!,
+                        onTap: () => Navigator.of(context).maybePop(),
                       ),
                     ),
-                  ),
-              ],
-            ),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          game.name,
+                          style: TextStyle(color: palette.paper, fontSize: 20, fontWeight: FontWeight.w900),
+                        ),
+                      ),
+                    ),
+                    ...actions,
+                  ],
+                ),
+              ),
+              Expanded(
+                child: GameViewport(
+                  includeBanner: game != HomeScreenApps.sudoku,
+                  minBodyHeight: minBodyHeight,
+                  naturalBody: naturalBody,
+                  footer: footer,
+                  body: body,
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
+}
+
+/// Keep the play field fixed. Only scale the game, never the native ad view.
+/// Small windows keep the entire available area for the game.
+class GameViewport extends StatelessWidget {
+  const GameViewport({
+    super.key,
+    required this.body,
+    this.includeBanner = true,
+    this.minBodyHeight = 440,
+    this.naturalBody = false,
+    this.footer,
+  });
+  final Widget body;
+  final Widget? footer;
+  final bool includeBanner;
+  final double minBodyHeight;
+  final bool naturalBody;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.25,
+    child: LayoutBuilder(
+      builder: (context, available) {
+        final footerHeight = footer == null ? 0 : 80;
+        final showBanner = includeBanner && available.maxHeight >= math.max(605, minBodyHeight + footerHeight + 108);
+        return Column(
+          children: [
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final width = box.maxWidth.clamp(320.0, 480.0);
+                  return Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(
+                        width: width,
+                        height: naturalBody ? null : math.max(minBodyHeight + footerHeight, box.maxHeight),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (naturalBody) body else Expanded(child: body),
+                            if (footer != null)
+                              Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 12), child: footer!),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            if (showBanner) const GameBannerAd(),
+          ],
+        );
+      },
+    ),
+  );
 }
 
 class GameBackdrop extends StatelessWidget {

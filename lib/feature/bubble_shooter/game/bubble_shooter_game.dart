@@ -149,6 +149,14 @@ class BubbleShooterGame extends FlameGame {
     _syncCubit();
   }
 
+  int get bonusLimit => isLoaded && !cubit.state.isGameOver && projectilePosition == null ? engine.bubbleCount : 0;
+  void grantBonus(int count) {
+    if (count <= 0 || count > bonusLimit) return;
+    clearAim();
+    engine.clearLowest(count);
+    _syncCubit();
+  }
+
   void _syncCubit() {
     if (cubit.isClosed) return;
     if (engine.isGameOver || engine.isWin) {

@@ -60,24 +60,28 @@ class PlatformerHomeScreen extends StatelessWidget {
                         children: [
                           const Expanded(child: PlatformerIntroScene()),
                           Expanded(
-                            child: SingleChildScrollView(
-                              padding: const EdgeInsets.fromLTRB(16, 20, 32, 28),
-                              child: _details(context),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: SizedBox(width: constraints.maxWidth / 2 - 48, child: _details(context)),
                             ),
                           ),
                         ],
                       );
                     }
-                    return SingleChildScrollView(
+                    return Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                       child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 520),
-                          child: Column(
-                            children: [
-                              const AspectRatio(aspectRatio: 1.23, child: PlatformerIntroScene()),
-                              _details(context),
-                            ],
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: SizedBox(
+                            width: (constraints.maxWidth - 40).clamp(280.0, 520.0),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const AspectRatio(aspectRatio: 1.23, child: PlatformerIntroScene()),
+                                _details(context),
+                              ],
+                            ),
                           ),
                         ),
                       ),

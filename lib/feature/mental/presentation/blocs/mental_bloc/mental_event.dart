@@ -29,3 +29,9 @@ final class UpdateQuestions$MentalEvent extends MentalEvent {
 final class RestartGame$MentalEvent extends MentalEvent {
   const RestartGame$MentalEvent();
 }
+
+final class _Bonus extends MentalEvent {
+  const _Bonus(this.count, this.snapshot);
+  final int count;
+  final MentalState snapshot;
+}

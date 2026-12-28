@@ -18,6 +18,7 @@ part 'minesweeper_state.dart';
 
 class MinesweeperBloc extends Bloc<MinesweeperEvent, MinesweeperState> {
   MinesweeperBloc({Random? random}) : _random = random ?? Random(), super(const MinesweeperState()) {
+    on<_Bonus>(_bonus);
     on<SelectDifficulty$MinesweeperEvent>(_selectDifficulty);
     on<RevealCell$MinesweeperEvent>(_revealCell);
     on<ToggleFlag$MinesweeperEvent>(_toggleFlag);
@@ -29,11 +30,21 @@ class MinesweeperBloc extends Bloc<MinesweeperEvent, MinesweeperState> {
   final Random _random;
 
   FutureOr<void> _selectDifficulty(SelectDifficulty$MinesweeperEvent event, Emitter<MinesweeperState> emit) {
-    emit(MinesweeperState(difficulty: event.difficulty, board: MinesweeperEngine.emptyBoard(event.difficulty.rows, event.difficulty.cols)));
+    emit(
+      MinesweeperState(
+        difficulty: event.difficulty,
+        board: MinesweeperEngine.emptyBoard(event.difficulty.rows, event.difficulty.cols),
+      ),
+    );
   }
 
   FutureOr<void> _resetGame(ResetGame$MinesweeperEvent event, Emitter<MinesweeperState> emit) {
-    emit(MinesweeperState(difficulty: state.difficulty, board: MinesweeperEngine.emptyBoard(state.difficulty.rows, state.difficulty.cols)));
+    emit(
+      MinesweeperState(
+        difficulty: state.difficulty,
+        board: MinesweeperEngine.emptyBoard(state.difficulty.rows, state.difficulty.cols),
+      ),
+    );
   }
 
   FutureOr<void> _revealCell(RevealCell$MinesweeperEvent event, Emitter<MinesweeperState> emit) {
@@ -64,13 +75,17 @@ class MinesweeperBloc extends Bloc<MinesweeperEvent, MinesweeperState> {
     }
 
     MinesweeperEngine.revealCell(board, event.row, event.col);
+    _finishReveal(board, emit);
+  }
+
+  void _finishReveal(List<List<MineCell>> board, Emitter<MinesweeperState> emit) {
     final bool won = MinesweeperEngine.isWin(board);
     if (won) {
       unawaited(DailyChallengeService.notifyGameCompleted('minesweeper'));
       unawaited(GameStatsService.recordCompletion('minesweeper'));
     }
 
-    emit(state.copyWith(board: board, firstClickDone: firstClickDone, isWin: won));
+    emit(state.copyWith(board: board, firstClickDone: true, isWin: won));
   }
 
   FutureOr<void> _toggleFlag(ToggleFlag$MinesweeperEvent event, Emitter<MinesweeperState> emit) {
@@ -85,7 +100,8 @@ class MinesweeperBloc extends Bloc<MinesweeperEvent, MinesweeperState> {
     emit(state.copyWith(board: board));
   }
 
-  bool _isInBounds(int row, int col) => row >= 0 && row < state.board.length && col >= 0 && col < state.board[row].length;
+  bool _isInBounds(int row, int col) =>
+      row >= 0 && row < state.board.length && col >= 0 && col < state.board[row].length;
 
   List<List<MineCell>> _copyBoard(List<List<MineCell>> board) {
     return board
@@ -102,5 +118,23 @@ class MinesweeperBloc extends Bloc<MinesweeperEvent, MinesweeperState> {
               .toList(),
         )
         .toList();
+  }
+
+  bool _safe(MineCell cell) => !cell.isMine && !cell.isFlagged && !cell.isRevealed;
+
+  int get bonusLimit =>
+      state.isGameOver || state.isWin || !state.firstClickDone ? 0 : state.board.expand((r) => r).where(_safe).length;
+  void grantBonus(int count) => add(_Bonus(count, state));
+
+  void _bonus(_Bonus event, Emitter<MinesweeperState> emit) {
+    final count = event.count;
+    if (!identical(event.snapshot, state) || count <= 0 || count > bonusLimit) return;
+    final board = _copyBoard(state.board);
+    final safe = board.expand((r) => r).where(_safe).toList()..shuffle(_random);
+    // Do not flood-fill empty regions for a fixed-size reward.
+    for (final cell in safe.take(count)) {
+      cell.isRevealed = true;
+    }
+    _finishReveal(board, emit);
   }
 }

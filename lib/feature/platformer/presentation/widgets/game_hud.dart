@@ -1,3 +1,6 @@
+import 'package:grid_wars/core/enums/home_screen_apps.dart';
+import 'package:grid_wars/core/widgets/game_scene/game_tools.dart';
+import '../controllers/game_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:grid_wars/core/widgets/buttons/clay_button.dart';
 import 'package:grid_wars/feature/platformer/config/game_config.dart';
@@ -8,7 +11,7 @@ class GameHud extends StatelessWidget {
   final String world;
   final int time;
   final int lives;
-  final VoidCallback onPause;
+  final GameController controller;
 
   const GameHud({
     super.key,
@@ -17,7 +20,7 @@ class GameHud extends StatelessWidget {
     required this.world,
     required this.time,
     required this.lives,
-    required this.onPause,
+    required this.controller,
   });
 
   @override
@@ -33,12 +36,9 @@ class GameHud extends StatelessWidget {
         bottom: false,
         child: Row(
           children: [
-            // Stat columns scroll horizontally instead of overflowing on
-            // narrow widths (e.g. mid-rotation to landscape).
             Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const ClampingScrollPhysics(),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -79,12 +79,7 @@ class GameHud extends StatelessWidget {
                     const SizedBox(width: 18),
 
                     // LIVES
-                    _HudColumn(
-                      title: 'LIVES',
-                      value: 'x$lives',
-                      icon: Icons.favorite,
-                      color: Colors.pinkAccent,
-                    ),
+                    _HudColumn(title: 'LIVES', value: 'x$lives', icon: Icons.favorite, color: Colors.pinkAccent),
                   ],
                 ),
               ),
@@ -92,10 +87,18 @@ class GameHud extends StatelessWidget {
 
             const SizedBox(width: 12),
 
+            GameTools(
+              game: HomeScreenApps.mario2D,
+              run: () => controller.level,
+              soundTick: coins,
+              onOpen: controller.pauseGame,
+              limit: () => controller.lifeBonusLimit,
+              grant: controller.addLives,
+            ),
             // PAUSE BUTTON
             ClayIconButton(
               icon: Icons.pause_rounded,
-              onTap: onPause,
+              onTap: controller.pauseGame,
               color: Colors.blueGrey,
               size: 34,
               iconSize: 18,
@@ -113,12 +116,7 @@ class _HudColumn extends StatelessWidget {
   final IconData icon;
   final Color color;
 
-  const _HudColumn({
-    required this.title,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
+  const _HudColumn({required this.title, required this.value, required this.icon, required this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -133,23 +131,13 @@ class _HudColumn extends StatelessWidget {
             const SizedBox(width: 3),
             Text(
               title,
-              style: TextStyle(
-                color: Colors.white70,
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.0,
-              ),
+              style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.0),
             ),
           ],
         ),
         Text(
           value,
-          style: TextStyle(
-            color: color,
-            fontSize: 14,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1.2,
-          ),
+          style: TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1.2),
         ),
       ],
     );

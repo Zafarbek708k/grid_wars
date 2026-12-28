@@ -7,8 +7,8 @@ import 'package:grid_wars/core/widgets/game_scene/game_scene.dart';
 import '../../domain/entities/answer.dart';
 import '../blocs/mental_bloc/mental_bloc.dart';
 import '../widgets/answers_grid.dart';
-import '../widgets/mental_result_dialog.dart';
 import '../widgets/time_progress_bar.dart';
+import '../widgets/mental_result_dialog.dart';
 
 class Mental extends StatelessWidget {
   const Mental({super.key});
@@ -39,9 +39,30 @@ class Mental extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = GamePalette.forGame(HomeScreenApps.math);
+    final session = context.read<MentalBloc>();
     return GameScene(
+      actions: [
+        GameTools(
+          game: HomeScreenApps.math,
+          session: session,
+          limit: () => session.bonusLimit,
+          grant: session.grantBonus,
+          small: 5,
+          large: 15,
+          onOpen: () => session.panelOpen = true,
+          onClose: () => session.panelOpen = false,
+          soundEvents: session.stream.map((s) => s.currentQuestionIndex).distinct(),
+        ),
+      ],
       game: HomeScreenApps.math,
-      minBodyHeight: 460,
+      minBodyHeight: 415,
+      footer: GameAction(
+        game: HomeScreenApps.math,
+        label: LocaleKeys.resetGame.tr(),
+        onTap: () {
+          if (!session.state.isGameOver) session.add(const RestartGame$MentalEvent());
+        },
+      ),
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: BlocConsumer<MentalBloc, MentalState>(
@@ -69,10 +90,10 @@ class Mental extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
                 TimerProgressBar(
-                  duration: 10,
-                  questionKey: question.questionText,
+                  key: ValueKey(state.currentQuestionIndex),
+                  remaining: state.timer,
+                  duration: state.timeBudget,
                   color: palette.accent,
-                  stop: state.isGameOver,
                 ),
                 Expanded(
                   child: Center(

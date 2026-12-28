@@ -37,10 +37,97 @@ class Chess extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color accent = gameAccentColor(HomeScreenApps.chess);
 
+    final session = context.read<ChessBloc>();
     return GameScene(
+      actions: [
+        GameTools(
+          game: HomeScreenApps.chess,
+          session: session,
+          limit: () => session.bonusLimit,
+          grant: session.grantBonus,
+          large: 2,
+          options: () => BlocBuilder<ChessBloc, ChessState>(
+            bloc: session,
+            builder: (_, state) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: GameMode.values.map((mode) {
+                    final bool isSelected = state.mode == mode;
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: AnimatedButton(
+                        onTap: () => context.read<ChessBloc>().add(SelectMode$ChessEvent(mode: mode)),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          decoration: GamePalette.forGame(HomeScreenApps.chess).tile(
+                            color: isSelected
+                                ? GamePalette.forGame(HomeScreenApps.chess).accent.withValues(alpha: 0.2)
+                                : Colors.white.withValues(alpha: 0.05),
+                            border: Border.all(
+                              color: isSelected ? GamePalette.forGame(HomeScreenApps.chess).accent : Colors.white24,
+                              width: 1.5,
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            mode == GameMode.friend ? 'xoUi.friend'.tr() : 'xoUi.bot'.tr(),
+                            style: TextStyle(
+                              color: isSelected ? GamePalette.forGame(HomeScreenApps.chess).accent : Colors.white70,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                if (state.mode == GameMode.bot) ...[
+                  const SizedBox(height: 10),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: BotDifficulty.values.map((difficulty) {
+                      final bool isSelected = state.botDifficulty == difficulty;
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: AnimatedButton(
+                          onTap: () =>
+                              context.read<ChessBloc>().add(SelectDifficulty$ChessEvent(difficulty: difficulty)),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            decoration: GamePalette.forGame(HomeScreenApps.chess).tile(
+                              color: isSelected ? accent.withValues(alpha: 0.25) : Colors.white.withValues(alpha: 0.05),
+                              border: Border.all(color: isSelected ? accent : Colors.white24),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              'gameUi.${difficulty.name}'.tr(),
+                              style: TextStyle(
+                                color: isSelected ? accent : Colors.white70,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
       naturalBody: true,
       game: HomeScreenApps.chess,
-      minBodyHeight: 820,
+      minBodyHeight: 440,
       body: BlocConsumer<ChessBloc, ChessState>(
         listenWhen: (previous, current) => !previous.isGameOver && current.isGameOver,
         listener: (context, state) {
@@ -62,74 +149,6 @@ class Chess extends StatelessWidget {
           return Column(
             children: [
               const SizedBox(height: 8),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: GameMode.values.map((mode) {
-                  final bool isSelected = state.mode == mode;
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: AnimatedButton(
-                      onTap: () => context.read<ChessBloc>().add(SelectMode$ChessEvent(mode: mode)),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                        decoration: GamePalette.forGame(HomeScreenApps.chess).tile(
-                          color: isSelected
-                              ? GamePalette.forGame(HomeScreenApps.chess).accent.withValues(alpha: 0.2)
-                              : Colors.white.withValues(alpha: 0.05),
-                          border: Border.all(
-                            color: isSelected ? GamePalette.forGame(HomeScreenApps.chess).accent : Colors.white24,
-                            width: 1.5,
-                          ),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          mode == GameMode.friend ? 'xoUi.friend'.tr() : 'xoUi.bot'.tr(),
-                          style: TextStyle(
-                            color: isSelected ? GamePalette.forGame(HomeScreenApps.chess).accent : Colors.white70,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-              if (state.mode == GameMode.bot) ...[
-                const SizedBox(height: 10),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: BotDifficulty.values.map((difficulty) {
-                    final bool isSelected = state.botDifficulty == difficulty;
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: AnimatedButton(
-                        onTap: () => context.read<ChessBloc>().add(SelectDifficulty$ChessEvent(difficulty: difficulty)),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                          decoration: GamePalette.forGame(HomeScreenApps.chess).tile(
-                            color: isSelected ? accent.withValues(alpha: 0.25) : Colors.white.withValues(alpha: 0.05),
-                            border: Border.all(color: isSelected ? accent : Colors.white24),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            'gameUi.${difficulty.name}'.tr(),
-                            style: TextStyle(
-                              color: isSelected ? accent : Colors.white70,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ],
               const SizedBox(height: 10),
               _StatusBar(state: state),
               const SizedBox(height: 10),

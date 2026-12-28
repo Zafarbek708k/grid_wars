@@ -14,6 +14,7 @@ part 'puzzle15_state.dart';
 /// and 6x6 (35-puzzle) boards. Tile `0` is the blank slot.
 class Puzzle15Bloc extends Bloc<Puzzle15Event, Puzzle15State> {
   Puzzle15Bloc({Random? random}) : _random = random ?? Random(), super(const Puzzle15State()) {
+    on<_Bonus>(_bonus);
     on<SelectSize$Puzzle15Event>(_selectSize);
     on<TapTile$Puzzle15Event>(_tapTile);
     on<ResetGame$Puzzle15Event>(_resetGame);
@@ -25,11 +26,15 @@ class Puzzle15Bloc extends Bloc<Puzzle15Event, Puzzle15State> {
   DateTime? _startedAt;
 
   FutureOr<void> _selectSize(SelectSize$Puzzle15Event event, Emitter<Puzzle15State> emit) {
+    _history.clear();
     _startedAt = DateTime.now();
-    emit(Puzzle15State(size: event.size, tiles: _shuffledTiles(event.size), moves: 0, isSolved: false, elapsedSeconds: 0));
+    emit(
+      Puzzle15State(size: event.size, tiles: _shuffledTiles(event.size), moves: 0, isSolved: false, elapsedSeconds: 0),
+    );
   }
 
   FutureOr<void> _resetGame(ResetGame$Puzzle15Event event, Emitter<Puzzle15State> emit) {
+    _history.clear();
     _startedAt = DateTime.now();
     emit(state.copyWith(tiles: _shuffledTiles(state.size), moves: 0, isSolved: false, elapsedSeconds: 0));
   }
@@ -42,12 +47,16 @@ class Puzzle15Bloc extends Bloc<Puzzle15Event, Puzzle15State> {
     final int blankIndex = state.tiles.indexOf(0);
     if (!_isAdjacent(event.index, blankIndex, size)) return null;
 
+    if (_history.length == 12) _history.removeAt(0);
+    _history.add(state);
     final List<int> newTiles = List<int>.from(state.tiles);
     newTiles[blankIndex] = newTiles[event.index];
     newTiles[event.index] = 0;
 
     final bool solved = _isSolved(newTiles);
-    final int elapsed = solved && _startedAt != null ? DateTime.now().difference(_startedAt!).inSeconds : state.elapsedSeconds;
+    final int elapsed = solved && _startedAt != null
+        ? DateTime.now().difference(_startedAt!).inSeconds
+        : state.elapsedSeconds;
     if (solved) {
       unawaited(DailyChallengeService.notifyGameCompleted('fifteenPuzzle'));
       unawaited(GameStatsService.recordCompletion('fifteenPuzzle', value: state.moves + 1, lowerIsBetter: true));
@@ -101,5 +110,19 @@ class Puzzle15Bloc extends Bloc<Puzzle15Event, Puzzle15State> {
     if (col > 0) result.add(index - 1);
     if (col < size - 1) result.add(index + 1);
     return result;
+  }
+
+  final _history = <Puzzle15State>[];
+
+  int get bonusLimit => state.isSolved ? 0 : _history.length;
+  void grantBonus(int count) => add(_Bonus(count, state));
+
+  void _bonus(_Bonus event, Emitter<Puzzle15State> emit) {
+    final count = event.count;
+    if (!identical(event.snapshot, state) || count <= 0 || count > bonusLimit) return;
+    final index = _history.length - count;
+    final previous = _history[index];
+    _history.removeRange(index, _history.length);
+    emit(previous);
   }
 }

@@ -102,11 +102,11 @@ class _FarmViewState extends State<_FarmView> with WidgetsBindingObserver {
               LayoutBuilder(
                 builder: (context, constraints) => Column(
                   children: [
-                    FarmScrollRegion(maxHeight: constraints.maxHeight * .34, child: const FarmHud()),
+                    FarmFitRegion(maxHeight: constraints.maxHeight * .34, child: const FarmHud()),
                     Expanded(
                       child: Semantics(label: farmText('howTo'), child: _canvas),
                     ),
-                    FarmScrollRegion(maxHeight: constraints.maxHeight * .26, child: const FarmToolbar()),
+                    FarmFitRegion(maxHeight: constraints.maxHeight * .26, child: const FarmToolbar()),
                   ],
                 ),
               ),

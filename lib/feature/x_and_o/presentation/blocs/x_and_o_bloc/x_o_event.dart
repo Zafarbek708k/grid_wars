@@ -46,3 +46,11 @@ class RequestBotMove$XOEvent extends XOEvent {
   @override
   List<Object?> get props => [];
 }
+
+final class _Bonus extends XOEvent {
+  const _Bonus(this.count, this.snapshot);
+  final int count;
+  final XOState snapshot;
+  @override
+  List<Object?> get props => [count, snapshot];
+}

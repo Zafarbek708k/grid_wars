@@ -25,3 +25,9 @@ class UpdateSelection$WordSearchEvent extends WordSearchEvent {
 class EndSelection$WordSearchEvent extends WordSearchEvent {
   const EndSelection$WordSearchEvent();
 }
+
+final class _Bonus extends WordSearchEvent {
+  const _Bonus(this.count, this.snapshot);
+  final int count;
+  final WordSearchState snapshot;
+}

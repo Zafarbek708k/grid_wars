@@ -1,3 +1,5 @@
+import 'package:easy_localization/easy_localization.dart';
+import '../../../core/ads/admob_config.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/widgets/buttons/clay_button.dart';
@@ -34,6 +36,13 @@ class FarmHud extends StatelessWidget {
                     ),
                   ),
                 ),
+                if ((AdMobConfig.enabled || AdMobConfig.rewardedInterstitialId != null) &&
+                    (e.counters['rewardedBonus'] ?? 0) == 0)
+                  IconButton(
+                    tooltip: 'sudokuUi.gifts'.tr(),
+                    onPressed: () => showFarmSheet(context, 'gifts'),
+                    icon: const Icon(Icons.card_giftcard_rounded, color: Color(0xffa96518)),
+                  ),
                 IconButton(
                   tooltip: farmText('pause'),
                   onPressed: c.pause,

@@ -14,50 +14,69 @@ class Nard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final session = context.read<NardBloc>();
     return GameScene(
+      actions: [
+        GameTools(
+          game: HomeScreenApps.nard,
+          session: session,
+          limit: () => session.bonusLimit,
+          grant: session.grantBonus,
+          small: 2,
+          large: 4,
+          options: () => BlocBuilder<NardBloc, NardState>(
+            bloc: session,
+            builder: (_, state) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: GameMode.values.map((mode) {
+                    final bool isSelected = state.mode == mode;
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: AnimatedButton(
+                        onTap: () => context.read<NardBloc>().add(SelectMode$NardEvent(mode: mode)),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          decoration: GamePalette.forGame(HomeScreenApps.nard).tile(
+                            color: isSelected
+                                ? GamePalette.forGame(HomeScreenApps.nard).accent.withValues(alpha: 0.2)
+                                : Colors.white.withValues(alpha: 0.05),
+                            border: Border.all(
+                              color: isSelected ? GamePalette.forGame(HomeScreenApps.nard).accent : Colors.white24,
+                              width: 1.5,
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            mode == GameMode.friend ? 'xoUi.friend'.tr() : 'xoUi.bot'.tr(),
+                            style: TextStyle(
+                              color: isSelected ? GamePalette.forGame(HomeScreenApps.nard).accent : Colors.white70,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
       naturalBody: true,
       game: HomeScreenApps.nard,
-      minBodyHeight: 580,
+      minBodyHeight: 410,
       body: BlocBuilder<NardBloc, NardState>(
         builder: (context, state) {
           return Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: GameMode.values.map((mode) {
-                  final bool isSelected = state.mode == mode;
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: AnimatedButton(
-                      onTap: () => context.read<NardBloc>().add(SelectMode$NardEvent(mode: mode)),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                        decoration: GamePalette.forGame(HomeScreenApps.nard).tile(
-                          color: isSelected
-                              ? GamePalette.forGame(HomeScreenApps.nard).accent.withValues(alpha: 0.2)
-                              : Colors.white.withValues(alpha: 0.05),
-                          border: Border.all(
-                            color: isSelected ? GamePalette.forGame(HomeScreenApps.nard).accent : Colors.white24,
-                            width: 1.5,
-                          ),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          mode == GameMode.friend ? 'xoUi.friend'.tr() : 'xoUi.bot'.tr(),
-                          style: TextStyle(
-                            color: isSelected ? GamePalette.forGame(HomeScreenApps.nard).accent : Colors.white70,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
               const SizedBox(height: 24),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),

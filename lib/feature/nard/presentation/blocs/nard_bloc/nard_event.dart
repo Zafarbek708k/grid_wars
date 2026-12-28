@@ -23,3 +23,9 @@ class SelectMode$NardEvent extends NardEvent {
 class RequestBotRoll$NardEvent extends NardEvent {
   const RequestBotRoll$NardEvent();
 }
+
+final class _Bonus extends NardEvent {
+  const _Bonus(this.count, this.snapshot);
+  final int count;
+  final NardState snapshot;
+}

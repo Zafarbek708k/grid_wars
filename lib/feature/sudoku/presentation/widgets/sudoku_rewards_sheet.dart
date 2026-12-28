@@ -1,3 +1,4 @@
+import 'package:grid_wars/core/ads/rewarded_interstitial_bonus_button.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -37,10 +38,12 @@ class _Rewards extends StatelessWidget {
       children: [
         Text('ads.optional'.tr(), style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.6)),
         const SizedBox(height: 16),
-        if (!AdMobConfig.enabled)
+        if (!AdMobConfig.enabled && AdMobConfig.rewardedInterstitialId == null)
           Text('ads.unavailable'.tr(), style: const TextStyle(color: Colors.white70))
         else
-          for (final bonus in SudokuBonus.values) _BonusCard(key: ValueKey(bonus), bonus: bonus, revision: revision),
+          for (final bonus in SudokuBonus.values)
+            if (bonus == SudokuBonus.revealThree ? AdMobConfig.rewardedInterstitialId != null : AdMobConfig.enabled)
+              _BonusCard(key: ValueKey(bonus), bonus: bonus, revision: revision),
       ],
     ),
   );
@@ -77,6 +80,7 @@ class _BonusCardState extends State<_BonusCard> {
       final available = bloc.canReceiveAdBonus(widget.revision, widget.bonus);
       final icon = switch (widget.bonus) {
         SudokuBonus.revealCell => Icons.lightbulb_rounded,
+        SudokuBonus.revealThree => Icons.auto_awesome_rounded,
         SudokuBonus.clearWrongNumbers => Icons.auto_fix_high_rounded,
         SudokuBonus.resetMistakes => Icons.favorite_rounded,
       };
@@ -101,9 +105,19 @@ class _BonusCardState extends State<_BonusCard> {
               ],
             ),
             const SizedBox(height: 9),
-            Text('sudokuUi.${widget.bonus.name}Description'.tr(), style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.6)),
+            Text(
+              'sudokuUi.${widget.bonus.name}Description'.tr(),
+              style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.6),
+            ),
             const SizedBox(height: 14),
-            if (available)
+            if (available && widget.bonus == SudokuBonus.revealThree)
+              RewardedInterstitialBonusButton(
+                label: 'gameBonus.full'.tr(),
+                rewardDescription: 'sudokuUi.revealThreeTitle'.tr(),
+                isEligible: () => bloc.canReceiveAdBonus(widget.revision, widget.bonus),
+                onEarned: _claim,
+              )
+            else if (available)
               RewardedBonusButton(
                 label: 'sudokuUi.watchForBonus'.tr(),
                 showExplanation: false,
@@ -112,7 +126,10 @@ class _BonusCardState extends State<_BonusCard> {
                 onEarned: _claim,
               )
             else
-              Text('sudokuUi.${widget.bonus.name}Unavailable'.tr(), style: TextStyle(color: palette.accent, fontSize: 12, height: 1.5)),
+              Text(
+                'sudokuUi.${widget.bonus.name}Unavailable'.tr(),
+                style: TextStyle(color: palette.accent, fontSize: 12, height: 1.5),
+              ),
           ],
         ),
       );

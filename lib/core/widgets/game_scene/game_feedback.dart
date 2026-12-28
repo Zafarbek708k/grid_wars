@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flame_audio/flame_audio.dart';
 
 /// Owns only short effects. Uses the app's existing, original sound assets.
-class SudokuFeedback {
+class GameFeedback {
   final _players = <AudioPlayer>{};
   bool _enabled = true, _disposed = false;
   int _generation = 0;

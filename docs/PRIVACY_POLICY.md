@@ -13,21 +13,27 @@ including its advertising features, and the choices available to you.
 You can play the included games without creating an account. Normal gameplay
 works without an internet connection after installation.
 
-On supported platforms, GridArena offers optional Google AdMob rewarded ads.
-An ad is requested when you choose a clearly labelled bonus action, such as
-receiving coins in Farmstead or choosing a Sudoku hint or mistake-related bonus. Watching ads is
-not required to start or continue normal gameplay. Optional ads need an internet
-connection and may not always be available. In-game rewards are not cash and
-cannot be withdrawn or exchanged for real money through GridArena.
+On Android, GridArena offers Google AdMob ads in several placements. Rewarded
+ads are requested when you choose a clearly labelled bonus action, such as
+receiving coins in Farmstead or choosing a Sudoku hint or mistake-related bonus.
+Games also offer a rewarded-interstitial option. The app explains the bonus
+and lets you skip before requesting the ad. Watching either rewarded format
+is not required to start or continue normal gameplay. In-game rewards are not
+cash and cannot be withdrawn or exchanged for real money through GridArena.
 
-Sudoku may also display a Google AdMob banner inside the game screen when an
-internet connection and the required advertising permission are available.
-Banner views do not grant bonuses, and gameplay does not wait for a banner to
-load. If an ad cannot be loaded, you can continue playing normally.
+Game screens, Daily Challenge and Profile may display Google AdMob banners.
+Home may show
+a clearly labelled native ad between game-grid sections. A standard
+interstitial may appear at a result-screen transition after you choose Replay
+or Home, with frequency limits. An app-open ad may appear after you return to
+the app if the Home screen is still visible. These formats do not grant game
+bonuses. All ads need internet access and applicable advertising permission,
+may not always be available, and never block gameplay when unavailable.
 
-GridArena does not show app-open ads or automatic interstitial ads.
-Other technical services described below may communicate with Google when an
-internet connection is available, independently of whether you choose a bonus.
+Production ads are currently configured for Android. iOS production ad units
+are not configured yet. Other technical services described below may
+communicate with Google when an internet connection is available, independently
+of whether you choose a rewarded bonus.
 
 ## 2. Information stored on your device
 

@@ -25,14 +25,19 @@ class FarmLabelValue extends StatelessWidget {
   );
 }
 
-/// HUD and toolbar can scroll independently, leaving room for the farm canvas.
-class FarmScrollRegion extends StatelessWidget {
-  const FarmScrollRegion({super.key, required this.maxHeight, required this.child});
+/// Keep both toolbars visible without scrolling over the farm.
+class FarmFitRegion extends StatelessWidget {
+  const FarmFitRegion({super.key, required this.maxHeight, required this.child});
   final double maxHeight;
   final Widget child;
   @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: BoxConstraints(maxHeight: maxHeight),
-    child: SingleChildScrollView(primary: false, child: child),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (_, box) => ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: SizedBox(width: box.maxWidth, child: child),
+      ),
+    ),
   );
 }

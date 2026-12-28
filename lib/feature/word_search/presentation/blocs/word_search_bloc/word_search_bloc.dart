@@ -13,6 +13,7 @@ part 'word_search_state.dart';
 
 class WordSearchBloc extends Bloc<WordSearchEvent, WordSearchState> {
   WordSearchBloc({Random? random}) : _random = random ?? Random(), super(const WordSearchState()) {
+    on<_Bonus>(_bonus);
     on<NewGame$WordSearchEvent>(_newGame);
     on<StartSelection$WordSearchEvent>(_startSelection);
     on<UpdateSelection$WordSearchEvent>(_updateSelection);
@@ -52,7 +53,9 @@ class WordSearchBloc extends Bloc<WordSearchEvent, WordSearchState> {
     final int stepRow = dRow == 0 ? 0 : dRow ~/ dRow.abs();
     final int stepCol = dCol == 0 ? 0 : dCol ~/ dCol.abs();
 
-    final List<(int, int)> newSelection = [for (int i = 0; i <= steps; i++) (anchorRow + stepRow * i, anchorCol + stepCol * i)];
+    final List<(int, int)> newSelection = [
+      for (int i = 0; i <= steps; i++) (anchorRow + stepRow * i, anchorCol + stepCol * i),
+    ];
 
     emit(state.copyWith(selection: newSelection));
   }
@@ -82,6 +85,10 @@ class WordSearchBloc extends Bloc<WordSearchEvent, WordSearchState> {
 
     final Set<String> newFoundWords = {...state.foundWords, matched};
     final Set<(int, int)> newFoundCells = {...state.foundCells, ...state.selection};
+    _finish(newFoundWords, newFoundCells, emit);
+  }
+
+  void _finish(Set<String> newFoundWords, Set<(int, int)> newFoundCells, Emitter<WordSearchState> emit) {
     final bool solved = newFoundWords.length == state.words.length;
     if (solved) {
       unawaited(DailyChallengeService.notifyGameCompleted('wordSearch'));
@@ -89,5 +96,44 @@ class WordSearchBloc extends Bloc<WordSearchEvent, WordSearchState> {
     }
 
     emit(state.copyWith(foundWords: newFoundWords, foundCells: newFoundCells, selection: [], isSolved: solved));
+  }
+
+  List<(int, int)> _findWord(String word) {
+    final grid = state.grid;
+    for (var r = 0; r < grid.length; r++) {
+      for (var c = 0; c < grid[r].length; c++) {
+        if (grid[r][c] != word[0]) continue;
+        for (var dy = -1; dy <= 1; dy++) {
+          for (var dx = -1; dx <= 1; dx++) {
+            if (dy == 0 && dx == 0) continue;
+            final path = <(int, int)>[];
+            for (var i = 0; i < word.length; i++) {
+              final y = r + dy * i, x = c + dx * i;
+              if (y < 0 || y >= grid.length || x < 0 || x >= grid[y].length || grid[y][x] != word[i]) break;
+              path.add((y, x));
+            }
+            if (path.length == word.length) return path;
+          }
+        }
+      }
+    }
+    return [];
+  }
+
+  int get bonusLimit => state.isSolved ? 0 : state.words.length - state.foundWords.length;
+  void grantBonus(int count) => add(_Bonus(count, state));
+
+  void _bonus(_Bonus event, Emitter<WordSearchState> emit) {
+    final count = event.count;
+    if (!identical(event.snapshot, state) || count <= 0 || count > bonusLimit) return;
+    final words = {...state.foundWords};
+    final cells = {...state.foundCells};
+    for (final word in state.words.where((w) => !state.foundWords.contains(w)).take(count)) {
+      final path = _findWord(word);
+      if (path.isEmpty) return;
+      words.add(word);
+      cells.addAll(path);
+    }
+    _finish(words, cells, emit);
   }
 }

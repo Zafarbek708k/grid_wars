@@ -48,6 +48,12 @@ class _SnakePageState extends State<SnakePage> {
     _accumDy = 0;
   }
 
+  @override
+  void dispose() {
+    _game.slowSeconds.dispose();
+    super.dispose();
+  }
+
   void _playAgain() {
     context.read<SnakeCubit>().reset();
     _game.restart();
@@ -61,6 +67,15 @@ class _SnakePageState extends State<SnakePage> {
       game: HomeScreenApps.snake,
       minBodyHeight: 500,
       actions: [
+        GameTools(
+          game: HomeScreenApps.snake,
+          session: _game.cubit,
+          onOpen: _game.cubit.pause,
+          limit: () => _game.bonusLimit,
+          grant: _game.grantBonus,
+          small: 10,
+          large: 30,
+        ),
         BlocBuilder<SnakeCubit, SnakeState>(
           builder: (context, state) => Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -95,17 +110,39 @@ class _SnakePageState extends State<SnakePage> {
           return Column(
             children: [
               const SizedBox(height: 8),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _StatChip(label: 'SCORE', value: '${state.score}'),
+              ValueListenableBuilder<int>(
+                valueListenable: _game.slowSeconds,
+                builder: (_, seconds, child) => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    child!,
+                    SizedBox(
+                      height: 18,
+                      child: seconds == 0
+                          ? null
+                          : Text(
+                              '½× · $seconds s',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Colors.lightBlueAccent,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                    ),
+                  ],
+                ),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _StatChip(label: 'SCORE', value: '${state.score}'),
 
-                  _StatChip(label: 'BEST', value: '${state.best}'),
-                ],
+                    _StatChip(label: 'BEST', value: '${state.best}'),
+                  ],
+                ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 4),
               Expanded(
                 child: Center(
                   child: Padding(

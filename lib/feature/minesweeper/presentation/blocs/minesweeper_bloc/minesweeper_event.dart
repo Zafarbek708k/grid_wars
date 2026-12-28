@@ -27,3 +27,9 @@ class ToggleFlag$MinesweeperEvent extends MinesweeperEvent {
 class ResetGame$MinesweeperEvent extends MinesweeperEvent {
   const ResetGame$MinesweeperEvent();
 }
+
+final class _Bonus extends MinesweeperEvent {
+  const _Bonus(this.count, this.snapshot);
+  final int count;
+  final MinesweeperState snapshot;
+}

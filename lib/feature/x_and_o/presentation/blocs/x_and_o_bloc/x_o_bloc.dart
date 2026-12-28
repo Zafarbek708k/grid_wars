@@ -18,6 +18,7 @@ part 'x_o_state.dart';
 
 class XOBloc extends Bloc<XOEvent, XOState> {
   XOBloc({Random? random}) : _random = random ?? Random(), super(const XOState()) {
+    on<_Bonus>(_bonus);
     on<TabEvent>(_tab);
     on<ResetGameEvent>(_resetGame);
     on<SelectMode$XOEvent>(_selectMode);
@@ -37,6 +38,7 @@ class XOBloc extends Bloc<XOEvent, XOState> {
   }
 
   void _applyMove(int index, Emitter<XOState> emit) {
+    if (!state.isBotTurn) _history.add(state);
     final newBoard = List<GameItemTypeEnum>.from(state.board);
     newBoard[index] = state.currentPlayer;
 
@@ -44,7 +46,9 @@ class XOBloc extends Bloc<XOEvent, XOState> {
     if (winResult != null) {
       unawaited(DailyChallengeService.notifyGameCompleted('ticTacToe'));
       unawaited(GameStatsService.recordCompletion('ticTacToe'));
-      emit(state.copyWith(board: newBoard, winner: winResult['winner'], isGameOver: true, winningLine: winResult['line']));
+      emit(
+        state.copyWith(board: newBoard, winner: winResult['winner'], isGameOver: true, winningLine: winResult['line']),
+      );
     } else if (!newBoard.contains(GameItemTypeEnum.empty)) {
       emit(state.copyWith(board: newBoard, winner: "Draw", isGameOver: true));
     } else {
@@ -68,16 +72,19 @@ class XOBloc extends Bloc<XOEvent, XOState> {
   }
 
   FutureOr<void> _selectMode(SelectMode$XOEvent event, Emitter<XOState> emit) async {
+    _history.clear();
     _roundRevision++;
     emit(XOState(mode: event.mode, botDifficulty: state.botDifficulty));
   }
 
   FutureOr<void> _selectDifficulty(SelectDifficulty$XOEvent event, Emitter<XOState> emit) async {
+    _history.clear();
     _roundRevision++;
     emit(XOState(mode: state.mode, botDifficulty: event.difficulty));
   }
 
   FutureOr<void> _resetGame(ResetGameEvent event, Emitter<XOState> emit) async {
+    _history.clear();
     _roundRevision++;
     emit(XOState(mode: state.mode, botDifficulty: state.botDifficulty));
   }
@@ -105,5 +112,20 @@ class XOBloc extends Bloc<XOEvent, XOState> {
     }
 
     return null;
+  }
+
+  final _history = <XOState>[];
+
+  int get bonusLimit => state.isGameOver || state.isBotTurn ? 0 : _history.length;
+  void grantBonus(int count) => add(_Bonus(count, state));
+
+  void _bonus(_Bonus event, Emitter<XOState> emit) {
+    final count = event.count;
+    if (!identical(event.snapshot, state) || count <= 0 || count > bonusLimit) return;
+    _roundRevision++;
+    final index = _history.length - count;
+    final previous = _history[index];
+    _history.removeRange(index, _history.length);
+    emit(previous);
   }
 }

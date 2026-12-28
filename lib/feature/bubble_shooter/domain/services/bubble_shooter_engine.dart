@@ -44,7 +44,10 @@ class BubbleShooterEngine {
     const List<(int, int)> evenDeltas = [(-1, -1), (-1, 0), (0, -1), (0, 1), (1, -1), (1, 0)];
     const List<(int, int)> oddDeltas = [(-1, 0), (-1, 1), (0, -1), (0, 1), (1, 0), (1, 1)];
     final deltas = row.isOdd ? oddDeltas : evenDeltas;
-    return [for (final (dr, dc) in deltas) if (_inBounds(row + dr, col + dc)) (row + dr, col + dc)];
+    return [
+      for (final (dr, dc) in deltas)
+        if (_inBounds(row + dr, col + dc)) (row + dr, col + dc),
+    ];
   }
 
   /// Places the current bubble at [row]/[col] (must be empty and in
@@ -75,6 +78,23 @@ class BubbleShooterEngine {
       nextColor = _drawColor();
     }
     return true;
+  }
+
+  int get bubbleCount => grid.expand((row) => row).whereType<BubbleColor>().length;
+
+  /// Clear the most dangerous bubbles first. Unsupported bubbles fall as
+  /// usual, but assistance itself does not award points.
+  void clearLowest(int count) {
+    if (isWin || isGameOver || count <= 0 || count > bubbleCount) return;
+    for (var r = rows - 1; r >= 0 && count > 0; r--) {
+      for (var c = 0; c < columns && count > 0; c++) {
+        if (grid[r][c] == null) continue;
+        grid[r][c] = null;
+        count--;
+      }
+    }
+    _dropFloating();
+    isWin = _isEmpty();
   }
 
   bool _inBounds(int row, int col) => row >= 0 && row < rows && col >= 0 && col < columns;
@@ -112,7 +132,10 @@ class BubbleShooterEngine {
   /// Returns how many were removed.
   int _dropFloating() {
     final reachable = <(int, int)>{};
-    final stack = [for (int c = 0; c < columns; c++) if (grid[0][c] != null) (0, c)];
+    final stack = [
+      for (int c = 0; c < columns; c++)
+        if (grid[0][c] != null) (0, c),
+    ];
     while (stack.isNotEmpty) {
       final cell = stack.removeLast();
       if (reachable.contains(cell) || grid[cell.$1][cell.$2] == null) continue;

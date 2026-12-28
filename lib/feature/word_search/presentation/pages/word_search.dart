@@ -12,9 +12,20 @@ class WordSearch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final session = context.read<WordSearchBloc>();
     return GameScene(
+      actions: [
+        GameTools(
+          game: HomeScreenApps.wordSearch,
+          session: session,
+          limit: () => session.bonusLimit,
+          grant: session.grantBonus,
+          large: 2,
+          soundEvents: session.stream.map((s) => s.foundWords.length).distinct(),
+        ),
+      ],
       game: HomeScreenApps.wordSearch,
-      minBodyHeight: 560,
+      minBodyHeight: 465,
       body: BlocConsumer<WordSearchBloc, WordSearchState>(
         listenWhen: (p, c) => !p.isSolved && c.isSolved,
         listener: (context, state) {

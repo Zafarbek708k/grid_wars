@@ -34,12 +34,19 @@ class SudokuBloc extends Bloc<SudokuEvent, SudokuState> {
   int get roundRevision => _roundRevision;
   final _claimedRewards = <Object>{};
 
-  bool canReceiveAdHint(int revision) => !isClosed && revision == _roundRevision && state.board.isNotEmpty && !state.isSolved;
+  bool canReceiveAdHint(int revision) =>
+      !isClosed && revision == _roundRevision && state.board.isNotEmpty && !state.isSolved;
 
   bool canReceiveAdBonus(int revision, SudokuBonus bonus) {
     if (!canReceiveAdHint(revision)) return false;
     return switch (bonus) {
       SudokuBonus.revealCell => true,
+      SudokuBonus.revealThree =>
+        state.board.indexed.fold<int>(
+              0,
+              (n, row) => n + row.$2.indexed.where((cell) => cell.$2 != state.solution[row.$1][cell.$1]).length,
+            ) >=
+            3,
       SudokuBonus.clearWrongNumbers => state.wrongNumbers > 0,
       SudokuBonus.resetMistakes => state.mistakes > 0,
     };
@@ -52,6 +59,8 @@ class SudokuBloc extends Bloc<SudokuEvent, SudokuState> {
     switch (event.bonus) {
       case SudokuBonus.revealCell:
         _rewardedHint(RewardedHint$SudokuEvent(revision: event.revision), emit);
+      case SudokuBonus.revealThree:
+        _rewardedHint(RewardedHint$SudokuEvent(revision: event.revision), emit, count: 3);
       case SudokuBonus.clearWrongNumbers:
         final board = state.board.indexed
             .map((row) => row.$2.indexed.map((cell) => state.hasError(row.$1, cell.$1) ? 0 : cell.$2).toList())
@@ -62,7 +71,7 @@ class SudokuBloc extends Bloc<SudokuEvent, SudokuState> {
     }
   }
 
-  void _rewardedHint(RewardedHint$SudokuEvent event, Emitter<SudokuState> emit) {
+  void _rewardedHint(RewardedHint$SudokuEvent event, Emitter<SudokuState> emit, {int count = 1}) {
     if (!canReceiveAdHint(event.revision)) return;
     final board = state.board.map((row) => List<int>.from(row)).toList();
     var row = state.selectedRow, col = state.selectedCol;
@@ -76,12 +85,29 @@ class SudokuBloc extends Bloc<SudokuEvent, SudokuState> {
       (row, col) = target;
     }
     board[row][col] = state.solution[row][col];
+    if (count > 1) {
+      for (var r = 0; r < 9 && count > 1; r++) {
+        for (var c = 0; c < 9 && count > 1; c++) {
+          if (board[r][c] == state.solution[r][c]) continue;
+          board[r][c] = state.solution[r][c];
+          count--;
+        }
+      }
+    }
     final solved = board.indexed.every((r) => r.$2.indexed.every((c) => c.$2 == state.solution[r.$1][c.$1]));
     if (solved) {
       unawaited(DailyChallengeService.notifyGameCompleted('sudoku'));
       unawaited(GameStatsService.recordCompletion('sudoku', value: state.mistakes, lowerIsBetter: true));
     }
-    emit(state.copyWith(board: board, selectedRow: row, selectedCol: col, isSolved: solved, rewardsReceived: state.rewardsReceived + 1));
+    emit(
+      state.copyWith(
+        board: board,
+        selectedRow: row,
+        selectedCol: col,
+        isSolved: solved,
+        rewardsReceived: state.rewardsReceived + 1,
+      ),
+    );
   }
 
   FutureOr<void> _newGame(NewGame$SudokuEvent event, Emitter<SudokuState> emit) {

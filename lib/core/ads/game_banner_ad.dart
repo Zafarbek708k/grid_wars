@@ -24,11 +24,24 @@ class _GameBannerAdState extends State<GameBannerAd> with WidgetsBindingObserver
   Timer? _timeout;
   bool _loading = false, _ready = false;
   bool _reserved = true;
+  bool _visible = false;
   int _generation = 0;
   double _availableWidth = 0;
   DateTime? _lastAttempt;
 
-  bool get _canLoad => mounted && ModalRoute.of(context)?.isCurrent == true && _availableWidth >= AdSize.banner.width;
+  bool get _canLoad => mounted && _visible && _availableWidth >= AdSize.banner.width;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled && ModalRoute.isCurrentOf(context) == true;
+    if (visible && !_visible) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _visible) unawaited(_load());
+      });
+    }
+    _visible = visible;
+  }
 
   @override
   void initState() {
@@ -63,6 +76,9 @@ class _GameBannerAdState extends State<GameBannerAd> with WidgetsBindingObserver
     if (_lastAttempt != null && DateTime.now().difference(_lastAttempt!) < const Duration(seconds: 20)) {
       return;
     }
+    // Throttle the whole attempt, including consent failures. Otherwise two
+    // mounted slots can repeatedly wake each other via the shared busy flag.
+    _lastAttempt = DateTime.now();
     _loading = true;
     if (!_reserved) setState(() => _reserved = true);
     final generation = _generation;
@@ -71,7 +87,6 @@ class _GameBannerAdState extends State<GameBannerAd> with WidgetsBindingObserver
         return;
       }
       if (!_canLoad || generation != _generation) return;
-      _lastAttempt = DateTime.now();
       final ad = BannerAd(
         adUnitId: id,
         size: AdSize.banner,
@@ -165,7 +180,10 @@ class _GameBannerAdState extends State<GameBannerAd> with WidgetsBindingObserver
                 height: labelHeight,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text('ads.bannerLabel'.tr(), style: const TextStyle(color: Colors.white60, fontSize: 10, height: 1.2)),
+                  child: Text(
+                    'ads.bannerLabel'.tr(),
+                    style: const TextStyle(color: Colors.white60, fontSize: 10, height: 1.2),
+                  ),
                 ),
               ),
               const SizedBox(height: 5),

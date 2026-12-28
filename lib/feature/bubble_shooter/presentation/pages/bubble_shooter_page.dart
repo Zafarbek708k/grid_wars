@@ -48,6 +48,15 @@ class _BubbleShooterPageState extends State<BubbleShooterPage> {
       game: HomeScreenApps.bubbleShooter,
       minBodyHeight: 600,
       actions: [
+        GameTools(
+          game: HomeScreenApps.bubbleShooter,
+          session: _game.cubit,
+          onOpen: _game.cubit.pause,
+          limit: () => _game.bonusLimit,
+          grant: _game.grantBonus,
+          small: 2,
+          large: 6,
+        ),
         BlocBuilder<BubbleShooterCubit, BubbleShooterState>(
           builder: (context, state) => Padding(
             padding: const EdgeInsets.only(right: 12),

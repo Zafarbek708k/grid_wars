@@ -30,10 +30,7 @@ class _PlatformerGamePageState extends State<PlatformerGamePage>
     WidgetsBinding.instance.addObserver(this);
 
     // Lock to landscape mode
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
+    SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
 
     _controller = GameController(vsync: this);
     _controller.startGame();
@@ -46,8 +43,7 @@ class _PlatformerGamePageState extends State<PlatformerGamePage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
       _controller.pauseGame();
     }
   }
@@ -70,13 +66,11 @@ class _PlatformerGamePageState extends State<PlatformerGamePage>
 
   KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
     if (event is KeyDownEvent) {
-      if (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
-          event.logicalKey == LogicalKeyboardKey.keyA) {
+      if (event.logicalKey == LogicalKeyboardKey.arrowLeft || event.logicalKey == LogicalKeyboardKey.keyA) {
         _controller.onLeftDown();
         return KeyEventResult.handled;
       }
-      if (event.logicalKey == LogicalKeyboardKey.arrowRight ||
-          event.logicalKey == LogicalKeyboardKey.keyD) {
+      if (event.logicalKey == LogicalKeyboardKey.arrowRight || event.logicalKey == LogicalKeyboardKey.keyD) {
         _controller.onRightDown();
         return KeyEventResult.handled;
       }
@@ -95,13 +89,11 @@ class _PlatformerGamePageState extends State<PlatformerGamePage>
         return KeyEventResult.handled;
       }
     } else if (event is KeyUpEvent) {
-      if (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
-          event.logicalKey == LogicalKeyboardKey.keyA) {
+      if (event.logicalKey == LogicalKeyboardKey.arrowLeft || event.logicalKey == LogicalKeyboardKey.keyA) {
         _controller.onLeftUp();
         return KeyEventResult.handled;
       }
-      if (event.logicalKey == LogicalKeyboardKey.arrowRight ||
-          event.logicalKey == LogicalKeyboardKey.keyD) {
+      if (event.logicalKey == LogicalKeyboardKey.arrowRight || event.logicalKey == LogicalKeyboardKey.keyD) {
         _controller.onRightUp();
         return KeyEventResult.handled;
       }
@@ -131,8 +123,7 @@ class _PlatformerGamePageState extends State<PlatformerGamePage>
                     _controller.updateViewportWidth(viewportWidth);
 
                     // Dynamic scale to fit virtualWorldHeight
-                    final double scaleY =
-                        viewportHeight / GameConfig.virtualWorldHeight;
+                    final double scaleY = viewportHeight / GameConfig.virtualWorldHeight;
 
                     return AnimatedBuilder(
                       animation: _controller,
@@ -162,106 +153,67 @@ class _PlatformerGamePageState extends State<PlatformerGamePage>
                                     clipBehavior: Clip.none,
                                     children: [
                                       // Platforms & Ground
-                                      ..._controller.level.platforms.map((
-                                        platform,
-                                      ) {
-                                        final double screenX =
-                                            platform.x - cameraX;
+                                      ..._controller.level.platforms.map((platform) {
+                                        final double screenX = platform.x - cameraX;
                                         // Render culling
                                         if (screenX + platform.width < -100 ||
-                                            screenX >
-                                                (viewportWidth / scaleY) +
-                                                    100) {
+                                            screenX > (viewportWidth / scaleY) + 100) {
                                           return const SizedBox.shrink();
                                         }
 
                                         return Positioned(
                                           left: screenX,
                                           top: platform.y,
-                                          child: PlatformWidget(
-                                            platform: platform,
-                                          ),
+                                          child: PlatformWidget(platform: platform),
                                         );
                                       }),
 
                                       // Coins
-                                      ..._controller.level.coins
-                                          .where((coin) => !coin.collected)
-                                          .map((coin) {
-                                            final double screenX =
-                                                coin.x - cameraX;
-                                            if (screenX + coin.width < -100 ||
-                                                screenX >
-                                                    (viewportWidth / scaleY) +
-                                                        100) {
-                                              return const SizedBox.shrink();
-                                            }
-                                            return Positioned(
-                                              left: screenX,
-                                              top: coin.y,
-                                              child: CoinWidget(
-                                                coin: coin,
-                                                animationTime:
-                                                    _controller.animationTime,
-                                              ),
-                                            );
-                                          }),
+                                      ..._controller.level.coins.where((coin) => !coin.collected).map((coin) {
+                                        final double screenX = coin.x - cameraX;
+                                        if (screenX + coin.width < -100 || screenX > (viewportWidth / scaleY) + 100) {
+                                          return const SizedBox.shrink();
+                                        }
+                                        return Positioned(
+                                          left: screenX,
+                                          top: coin.y,
+                                          child: CoinWidget(coin: coin, animationTime: _controller.animationTime),
+                                        );
+                                      }),
 
                                       // Power-ups popped out of question blocks
-                                      ..._controller.activePowerUps.map((
-                                        powerUp,
-                                      ) {
-                                        final double screenX =
-                                            powerUp.x - cameraX;
+                                      ..._controller.activePowerUps.map((powerUp) {
+                                        final double screenX = powerUp.x - cameraX;
                                         return Positioned(
                                           left: screenX,
                                           top: powerUp.y,
                                           child: PowerUpWidget(
                                             powerUp: powerUp,
-                                            animationTime:
-                                                _controller.animationTime,
+                                            animationTime: _controller.animationTime,
                                           ),
                                         );
                                       }),
 
                                       // Patrol enemies
-                                      ..._controller.level.turtles
-                                          .where((turtle) => !turtle.defeated)
-                                          .map((turtle) {
-                                            final double screenX =
-                                                turtle.x - cameraX;
-                                            if (screenX + turtle.width < -100 ||
-                                                screenX >
-                                                    (viewportWidth / scaleY) +
-                                                        100) {
-                                              return const SizedBox.shrink();
-                                            }
-                                            return Positioned(
-                                              left: screenX,
-                                              top: turtle.y,
-                                              child: TurtleWidget(
-                                                turtle: turtle,
-                                                animationTime:
-                                                    _controller.animationTime,
-                                              ),
-                                            );
-                                          }),
+                                      ..._controller.level.turtles.where((turtle) => !turtle.defeated).map((turtle) {
+                                        final double screenX = turtle.x - cameraX;
+                                        if (screenX + turtle.width < -100 || screenX > (viewportWidth / scaleY) + 100) {
+                                          return const SizedBox.shrink();
+                                        }
+                                        return Positioned(
+                                          left: screenX,
+                                          top: turtle.y,
+                                          child: TurtleWidget(turtle: turtle, animationTime: _controller.animationTime),
+                                        );
+                                      }),
 
                                       // Finish Flag
                                       Positioned(
-                                        left:
-                                            _controller.level.finishPoint.x -
-                                            cameraX,
+                                        left: _controller.level.finishPoint.x - cameraX,
                                         top: _controller.level.finishPoint.y,
                                         child: FinishFlagWidget(
-                                          width: _controller
-                                              .level
-                                              .finishPoint
-                                              .width,
-                                          height: _controller
-                                              .level
-                                              .finishPoint
-                                              .height,
+                                          width: _controller.level.finishPoint.width,
+                                          height: _controller.level.finishPoint.height,
                                         ),
                                       ),
 
@@ -271,8 +223,7 @@ class _PlatformerGamePageState extends State<PlatformerGamePage>
                                         top: _controller.player.y,
                                         child: PlayerWidget(
                                           player: _controller.player,
-                                          animationTime:
-                                              _controller.animationTime,
+                                          animationTime: _controller.animationTime,
                                         ),
                                       ),
                                     ],
@@ -291,7 +242,7 @@ class _PlatformerGamePageState extends State<PlatformerGamePage>
                                   world: _controller.level.title,
                                   time: _controller.timeRemaining,
                                   lives: _controller.player.lives,
-                                  onPause: _controller.pauseGame,
+                                  controller: _controller,
                                 ),
                               ),
 
@@ -314,8 +265,7 @@ class _PlatformerGamePageState extends State<PlatformerGamePage>
                                   ),
                                 ),
 
-                              if (_controller.status ==
-                                  GameStatus.levelComplete)
+                              if (_controller.status == GameStatus.levelComplete)
                                 Positioned.fill(
                                   child: LevelCompleteOverlay(
                                     score: _controller.player.score,

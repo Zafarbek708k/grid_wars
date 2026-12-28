@@ -10,12 +10,14 @@ import 'package:grid_wars/feature/mental/domain/entities/answer.dart';
 import 'package:grid_wars/feature/mental/domain/entities/mental_question.dart';
 
 part 'mental_event.dart';
+part 'mental_questions.dart';
 part 'mental_state.dart';
 
 class MentalBloc extends Bloc<MentalEvent, MentalState> {
   MentalBloc() : super(MentalState()) {
     on<MentalEvent>(
       (event, emit) => switch (event) {
+        _Bonus _ => _bonus(event, emit),
         InitialData$MentalEvent _ => _initialData(event, emit),
         StartTimer$MentalEvent _ => _startTimer(event, emit),
         SelectAnswer$MentalEvent _ => _selectAnswer(event, emit),
@@ -35,10 +37,12 @@ class MentalBloc extends Bloc<MentalEvent, MentalState> {
     _stopTimer();
     List<MentalQuestion> questions = List.generate(10, (_) => _generateMathQuestion());
 
-    emit(state.copyWith(currentQuestionIndex: 0, correctAnswerCount: 0, questions: questions, timer: 10));
+    emit(
+      state.copyWith(currentQuestionIndex: 0, correctAnswerCount: 0, questions: questions, timer: 10, timeBudget: 10),
+    );
 
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (isClosed || state.isGameOver) return;
+      if (panelOpen || isClosed || state.isGameOver) return;
       if (state.timer > 0) {
         add(const StartTimer$MentalEvent());
       } else {
@@ -48,7 +52,7 @@ class MentalBloc extends Bloc<MentalEvent, MentalState> {
   }
 
   void _startTimer(StartTimer$MentalEvent event, Emitter<MentalState> emit) {
-    emit(state.copyWith(timer: state.timer - 1));
+    if (!panelOpen && !state.isGameOver && state.timer > 0) emit(state.copyWith(timer: state.timer - 1));
   }
 
   void _selectAnswer(SelectAnswer$MentalEvent event, Emitter<MentalState> emit) {
@@ -61,6 +65,7 @@ class MentalBloc extends Bloc<MentalEvent, MentalState> {
           correctAnswerCount: state.correctAnswerCount + 1,
           currentQuestionIndex: state.currentQuestionIndex + 1,
           timer: 10,
+          timeBudget: 10,
         ),
       );
     } else {
@@ -103,209 +108,6 @@ class MentalBloc extends Bloc<MentalEvent, MentalState> {
     add(const InitialData$MentalEvent());
   }
 
-  // Helpers functions
-
-  MentalQuestion _generateMathQuestion([int start = 1, int max = 10]) {
-    int numberFirst = _random.nextInt(max) + start;
-    int numberSecond = _random.nextInt(max) + start;
-    int numberForPosition = _random.nextInt(3) + 1;
-    int numberForType = _random.nextInt(3) + 1;
-
-    switch (numberForType) {
-      case 1:
-        return _addition(
-          numberFirst: numberFirst,
-          numberSecond: numberSecond,
-          start: start,
-          max: max,
-          numberForPosition: numberForPosition,
-        );
-      case 2:
-        return _subtraction(
-          numberFirst: numberFirst,
-          numberSecond: numberSecond,
-          start: start,
-          max: max,
-          numberForPosition: numberForPosition,
-        );
-      case 3:
-        return _multiplication(
-          numberFirst: numberFirst,
-          numberSecond: numberSecond,
-          start: start,
-          max: max,
-          numberForPosition: numberForPosition,
-        );
-      default:
-        return _divition(
-          numberFirst: numberFirst,
-          numberSecond: numberSecond,
-          start: start,
-          max: max,
-          numberForPosition: numberForPosition,
-        );
-    }
-  }
-
-  MentalQuestion _addition({
-    required int numberFirst,
-    required int numberSecond,
-    required int start,
-    required int max,
-    required int numberForPosition,
-  }) {
-    int correct = numberFirst + numberSecond;
-
-    switch (numberForPosition) {
-      case 1:
-        List<int> options = _createOptions(numberFirst, max, start);
-
-        return MentalQuestion(
-          questionText: '? + $numberSecond = $correct',
-          answers: options.map((element) => Answer(answerText: element.toString(), isCorrect: element == numberFirst)).toList(),
-        );
-      case 2:
-        List<int> options = _createOptions(numberSecond, max, start);
-
-        return MentalQuestion(
-          questionText: '$numberFirst + ? = $correct',
-          answers: options.map((element) => Answer(answerText: element.toString(), isCorrect: element == numberSecond)).toList(),
-        );
-      default:
-        List<int> options = _createOptions(correct, max, start);
-
-        return MentalQuestion(
-          questionText: '$numberFirst + $numberSecond = ?',
-          answers: options.map((element) => Answer(answerText: element.toString(), isCorrect: element == correct)).toList(),
-        );
-    }
-  }
-
-  MentalQuestion _subtraction({
-    required int numberFirst,
-    required int numberSecond,
-    required int start,
-    required int max,
-    required int numberForPosition,
-  }) {
-    int correct = numberFirst - numberSecond;
-
-    switch (numberForPosition) {
-      case 1:
-        List<int> options = _createOptions(numberFirst, max, start);
-
-        return MentalQuestion(
-          questionText: '? - $numberSecond = $correct',
-          answers: options.map((element) => Answer(answerText: element.toString(), isCorrect: element == numberFirst)).toList(),
-        );
-      case 2:
-        List<int> options = _createOptions(numberSecond, max, start);
-
-        return MentalQuestion(
-          questionText: '$numberFirst - ? = $correct',
-          answers: options.map((element) => Answer(answerText: element.toString(), isCorrect: element == numberSecond)).toList(),
-        );
-      default:
-        List<int> options = _createOptions(correct, max, start);
-
-        return MentalQuestion(
-          questionText: '$numberFirst - $numberSecond = ?',
-          answers: options.map((element) => Answer(answerText: element.toString(), isCorrect: element == correct)).toList(),
-        );
-    }
-  }
-
-  MentalQuestion _multiplication({
-    required int numberFirst,
-    required int numberSecond,
-    required int start,
-    required int max,
-    required int numberForPosition,
-  }) {
-    int correct = numberFirst * numberSecond;
-
-    switch (numberForPosition) {
-      case 1:
-        List<int> options = _createOptions(numberFirst, max, start);
-
-        return MentalQuestion(
-          questionText: '? • $numberSecond = $correct',
-          answers: options.map((element) => Answer(answerText: element.toString(), isCorrect: element == numberFirst)).toList(),
-        );
-      case 2:
-        List<int> options = _createOptions(numberSecond, max, start);
-
-        return MentalQuestion(
-          questionText: '$numberFirst • ? = $correct',
-          answers: options.map((element) => Answer(answerText: element.toString(), isCorrect: element == numberSecond)).toList(),
-        );
-      default:
-        List<int> options = _createOptions(correct, max, start);
-
-        return MentalQuestion(
-          questionText: '$numberFirst • $numberSecond = ?',
-          answers: options.map((element) => Answer(answerText: element.toString(), isCorrect: element == correct)).toList(),
-        );
-    }
-  }
-
-  MentalQuestion _divition({
-    required int numberFirst,
-    required int numberSecond,
-    required int start,
-    required int max,
-    required int numberForPosition,
-  }) {
-    double correct = numberFirst / numberSecond;
-
-    while (correct - correct.floor() != 0) {
-      numberFirst = _random.nextInt(max) + start;
-      numberSecond = _random.nextInt(max) + start;
-
-      correct = numberFirst / numberSecond;
-    }
-
-    switch (numberForPosition) {
-      case 1:
-        List<int> options = _createOptions(numberFirst, max, start);
-
-        return MentalQuestion(
-          questionText: '? : $numberSecond = ${correct.toInt()}',
-          answers: options.map((element) => Answer(answerText: element.toString(), isCorrect: element == numberFirst)).toList(),
-        );
-      case 2:
-        List<int> options = _createOptions(numberSecond, max, start);
-
-        return MentalQuestion(
-          questionText: '$numberFirst : ? = ${correct.toInt()}',
-          answers: options.map((element) => Answer(answerText: element.toString(), isCorrect: element == numberSecond)).toList(),
-        );
-      default:
-        List<int> options = _createOptions(correct.toInt(), max, start);
-
-        return MentalQuestion(
-          questionText: '$numberFirst : $numberSecond = ?',
-          answers: options.map((element) => Answer(answerText: element.toString(), isCorrect: element == correct)).toList(),
-        );
-    }
-  }
-
-  List<int> _createOptions(int correct, int max, int start) {
-    List<int> options = {correct}.toList();
-
-    while (options.length < 4) {
-      int wrong = correct + _random.nextInt(max) + start;
-
-      if (wrong != correct && !options.contains(wrong) && wrong > 0) {
-        options.add(wrong);
-      }
-    }
-
-    options.shuffle();
-
-    return options;
-  }
-
   void _stopTimer() {
     if (_timer != null) {
       _timer?.cancel();
@@ -320,5 +122,16 @@ class MentalBloc extends Bloc<MentalEvent, MentalState> {
     // game-over ever cancels it) and calls add() on a closed bloc forever.
     _stopTimer();
     return super.close();
+  }
+
+  bool panelOpen = false;
+
+  int get bonusLimit => state.isGameOver || state.questions.isEmpty || state.timer <= 0 ? 0 : 25 - state.timer;
+  void grantBonus(int count) => add(_Bonus(count, state));
+
+  void _bonus(_Bonus event, Emitter<MentalState> emit) {
+    final count = event.count;
+    if (!identical(event.snapshot, state) || count <= 0 || count > bonusLimit) return;
+    emit(state.copyWith(timer: state.timer + count, timeBudget: state.timer + count));
   }
 }

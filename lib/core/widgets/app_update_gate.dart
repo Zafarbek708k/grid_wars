@@ -10,6 +10,8 @@ import 'package:grid_wars/feature/settings/presentation/blocs/app_config_bloc/ap
 import 'package:grid_wars/feature/settings/presentation/widgets/app_update_sheet.dart';
 
 class AppUpdateGate extends StatefulWidget {
+  static bool requiredUpdateVisible = false;
+
   const AppUpdateGate({
     super.key,
     required this.child,
@@ -25,8 +27,10 @@ class AppUpdateGate extends StatefulWidget {
 
 class _AppUpdateGateState extends State<AppUpdateGate> {
   String? _currentVersion;
+  VersionInfoEntity? _requiredVersion;
   String? _dismissedOptionalVersion;
   bool _sheetShowing = false;
+  int _navigatorRetries = 0;
 
   @override
   void initState() {
@@ -38,8 +42,8 @@ class _AppUpdateGateState extends State<AppUpdateGate> {
     try {
       final version = await AppPackageVersion.get();
       if (!mounted) return;
-      if (version == null || version.isEmpty) return;
       _currentVersion = version;
+      if (kDebugMode) debugPrint('[AppUpdate] Installed app version: $version');
       final config = context.read<AppConfigBloc>().state.appVersion;
       final platformVersion = _forCurrentPlatform(config.android, config.ios);
       if (platformVersion != null) _consider(platformVersion);
@@ -69,16 +73,35 @@ class _AppUpdateGateState extends State<AppUpdateGate> {
 
   void _consider(VersionInfoEntity remoteVersion) {
     final currentVersion = _currentVersion;
-    if (!mounted || currentVersion == null || _sheetShowing) return;
+    if (!mounted || currentVersion == null) return;
 
     final requirement = AppUpdatePolicy.evaluate(
       currentVersion: currentVersion,
       remoteVersion: remoteVersion,
     );
-    if (requirement == AppUpdateRequirement.none) return;
-    if (requirement == AppUpdateRequirement.optional &&
-        _dismissedOptionalVersion == remoteVersion.lastVersion)
+    if (kDebugMode) {
+      debugPrint(
+        '[AppUpdate] current=$currentVersion, latest=${remoteVersion.lastVersion}, '
+        'minimum=${remoteVersion.minRequiredVersion}, result=$requirement',
+      );
+    }
+    if (requirement == AppUpdateRequirement.required) {
+      AppUpdateGate.requiredUpdateVisible = true;
+      if (_requiredVersion != remoteVersion) {
+        setState(() => _requiredVersion = remoteVersion);
+      }
       return;
+    }
+    AppUpdateGate.requiredUpdateVisible = false;
+    if (_requiredVersion != null) {
+      setState(() => _requiredVersion = null);
+    }
+    if (requirement == AppUpdateRequirement.none) return;
+    if (_sheetShowing) return;
+    if (requirement == AppUpdateRequirement.optional &&
+        _dismissedOptionalVersion == remoteVersion.lastVersion) {
+      return;
+    }
 
     _sheetShowing = true;
     WidgetsBinding.instance.addPostFrameCallback(
@@ -94,8 +117,15 @@ class _AppUpdateGateState extends State<AppUpdateGate> {
     final context = widget.navigatorKey.currentContext;
     if (!mounted || navigator == null || context == null) {
       _sheetShowing = false;
+      if (mounted && _navigatorRetries < 5) {
+        _navigatorRetries++;
+        Future<void>.delayed(const Duration(milliseconds: 150), () {
+          if (mounted) _consider(version);
+        });
+      }
       return;
     }
+    _navigatorRetries = 0;
 
     try {
       await showModalBottomSheet<void>(
@@ -108,22 +138,46 @@ class _AppUpdateGateState extends State<AppUpdateGate> {
         builder: (_) =>
             AppUpdateSheet(version: version, requirement: requirement),
       );
-    } finally {
-      if (!mounted) return;
-      if (requirement == AppUpdateRequirement.optional) {
-        _dismissedOptionalVersion = version.lastVersion;
+    } catch (error) {
+      if (kDebugMode) {
+        debugPrint('[AppUpdate] Could not show update sheet: $error');
       }
-      _sheetShowing = false;
+    } finally {
+      if (mounted) {
+        if (requirement == AppUpdateRequirement.optional) {
+          _dismissedOptionalVersion = version.lastVersion;
+        }
+        _sheetShowing = false;
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<AppConfigBloc, AppConfigState>(
-      listenWhen: (previous, current) =>
-          previous.appVersion != current.appVersion,
-      listener: (_, state) => _onConfigChanged(state),
-      child: widget.child,
+    final requiredVersion = _requiredVersion;
+    return PopScope(
+      canPop: requiredVersion == null,
+      child: BlocListener<AppConfigBloc, AppConfigState>(
+        listenWhen: (previous, current) =>
+            previous.appVersion != current.appVersion,
+        listener: (_, state) => _onConfigChanged(state),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            widget.child,
+            if (requiredVersion != null) ...[
+              const ModalBarrier(dismissible: false, color: Color(0xFF080F1F)),
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: AppUpdateSheet(
+                  version: requiredVersion,
+                  requirement: AppUpdateRequirement.required,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

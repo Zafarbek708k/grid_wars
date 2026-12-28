@@ -13,3 +13,9 @@ class Move$Game2048Event extends Game2048Event {
 
   const Move$Game2048Event({required this.direction});
 }
+
+final class _Bonus extends Game2048Event {
+  const _Bonus(this.count, this.snapshot);
+  final int count;
+  final Game2048State snapshot;
+}

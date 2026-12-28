@@ -29,6 +29,7 @@ class ChessBloc extends Bloc<ChessEvent, ChessState> {
     : _random = random ?? Random(),
       _engine = ChessEngine(),
       super(ChessState(board: ChessEngine.initialBoard())) {
+    on<_Bonus>(_bonus);
     on<SelectSquare$ChessEvent>(_selectSquare);
     on<SelectMode$ChessEvent>(_selectMode);
     on<SelectDifficulty$ChessEvent>(_selectDifficulty);
@@ -66,6 +67,18 @@ class ChessBloc extends Bloc<ChessEvent, ChessState> {
   }
 
   void _applyMove(ChessMove move, Emitter<ChessState> emit) {
+    if (!state.isBotTurn) {
+      if (_history.length == 12) _history.removeAt(0);
+      _history.add((
+        [
+          for (final row in _engine.board) [...row],
+        ],
+        _engine.turn,
+        _engine.rights,
+        _engine.enPassantTarget,
+        _engine.lastMove,
+      ));
+    }
     _engine.applyMove(move);
 
     if (_engine.isGameOver) {
@@ -91,18 +104,21 @@ class ChessBloc extends Bloc<ChessEvent, ChessState> {
   }
 
   FutureOr<void> _selectMode(SelectMode$ChessEvent event, Emitter<ChessState> emit) async {
+    _history.clear();
     _roundRevision++;
     emit(state.copyWith(mode: event.mode));
     if (state.isBotTurn && !state.isGameOver) add(const RequestBotMove$ChessEvent());
   }
 
   FutureOr<void> _selectDifficulty(SelectDifficulty$ChessEvent event, Emitter<ChessState> emit) async {
+    _history.clear();
     _roundRevision++;
     emit(state.copyWith(botDifficulty: event.difficulty));
     if (state.isBotTurn && !state.isGameOver) add(const RequestBotMove$ChessEvent());
   }
 
   FutureOr<void> _resetGame(ResetGame$ChessEvent event, Emitter<ChessState> emit) async {
+    _history.clear();
     _roundRevision++;
     _engine.board = ChessEngine.initialBoard();
     _engine.turn = PieceColor.white;
@@ -131,5 +147,26 @@ class ChessBloc extends Bloc<ChessEvent, ChessState> {
         legalMoves: legalMoves,
       ),
     );
+  }
+
+  final _history = <(Board, PieceColor, CastlingRights, (int, int)?, ChessMove?)>[];
+
+  int get bonusLimit => state.isGameOver || state.isBotTurn ? 0 : _history.length;
+  void grantBonus(int count) => add(_Bonus(count, state));
+
+  void _bonus(_Bonus event, Emitter<ChessState> emit) {
+    final count = event.count;
+    if (!identical(event.snapshot, state) || count <= 0 || count > bonusLimit) return;
+    _roundRevision++;
+    final index = _history.length - count;
+    final previous = _history[index];
+    _history.removeRange(index, _history.length);
+    _engine
+      ..board = previous.$1
+      ..turn = previous.$2
+      ..rights = previous.$3
+      ..enPassantTarget = previous.$4
+      ..lastMove = previous.$5;
+    _emitFromEngine(emit);
   }
 }

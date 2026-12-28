@@ -1,3 +1,4 @@
+import 'package:grid_wars/core/ads/game_banner_ad.dart';
 import 'package:grid_wars/feature/farmstead/presentation/farm_profile_card.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -28,7 +29,8 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  static const String _playStoreUrl = 'https://play.google.com/store/apps/details?id=com.karimov.gridwars.grid_wars&pcampaignid=web_share';
+  static const String _playStoreUrl =
+      'https://play.google.com/store/apps/details?id=com.karimov.gridwars.grid_wars&pcampaignid=web_share';
 
   Future<void> _shareApp(BuildContext context) async {
     final RenderBox? box = context.findRenderObject() as RenderBox?;
@@ -43,18 +45,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final inset = ((MediaQuery.sizeOf(context).width - 320) / 2).clamp(0.0, 12.0);
     return AppScreen(
       appBarHorizontalPadding: 0,
       title: LocaleKeys.profileScreen.tr(),
       icon: Icons.person_rounded,
       accent: const Color(0xFFB498FF),
       body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12.0),
+        padding: EdgeInsets.symmetric(horizontal: inset),
         child: SingleChildScrollView(
           child: Column(
             children: [
               const SizedBox(height: 20),
               const ProfileHeader(),
+              BlocSelector<BottomNavigationBarCubit, BottomNavigationBarState, bool>(
+                selector: (s) => s.index == 2,
+                builder: (_, active) => active ? const GameBannerAd() : const SizedBox.shrink(),
+              ),
               // Re-read on every bottom-nav change so returning to this tab
               // after playing a game shows fresh stats.
               // Not const: BlocBuilder's rebuilds must produce a genuinely
@@ -123,7 +130,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(LocaleKeys.shareDesc.tr(), style: context.textTheme.bodySmall?.copyWith(color: Colors.white70)),
+                    Text(
+                      LocaleKeys.shareDesc.tr(),
+                      style: context.textTheme.bodySmall?.copyWith(color: Colors.white70),
+                    ),
                     const SizedBox(height: 14),
                     Row(
                       children: [

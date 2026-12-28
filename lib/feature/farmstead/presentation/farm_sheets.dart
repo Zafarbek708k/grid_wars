@@ -1,3 +1,5 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'farm_gifts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../domain/farm_balance.dart';
@@ -60,7 +62,7 @@ class _FarmSheetState extends State<FarmSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      farmText(widget.kind),
+                      widget.kind == 'gifts' ? 'sudokuUi.gifts'.tr() : farmText(widget.kind),
                       style: const TextStyle(color: farmInk, fontSize: 23, fontWeight: FontWeight.w900),
                     ),
                   ),
@@ -76,6 +78,7 @@ class _FarmSheetState extends State<FarmSheet> {
                 style: const TextStyle(color: farmGreen, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 12),
+              if (widget.kind == 'gifts') const FarmGifts(),
               if (widget.kind == 'shop')
                 ...AnimalKind.values
                     .where((a) => a != AnimalKind.bear)

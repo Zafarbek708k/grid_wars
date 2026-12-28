@@ -17,6 +17,7 @@ part 'nard_state.dart';
 /// total. In bot mode, player 2 rolls automatically after a short delay.
 class NardBloc extends Bloc<NardEvent, NardState> {
   NardBloc({Random? random}) : _random = random ?? Random(), super(const NardState()) {
+    on<_Bonus>(_bonus);
     on<RollDice$NardEvent>(_rollDice);
     on<ResetGame$NardEvent>(_resetGame);
     on<SelectMode$NardEvent>(_selectMode);
@@ -31,9 +32,16 @@ class NardBloc extends Bloc<NardEvent, NardState> {
     _performRoll(emit);
   }
 
-  void _performRoll(Emitter<NardState> emit) {
-    final int dice1 = _random.nextInt(6) + 1;
-    final int dice2 = _random.nextInt(6) + 1;
+  void _performRoll(Emitter<NardState> emit, {int attempts = 1}) {
+    int dice1 = _random.nextInt(6) + 1;
+    int dice2 = _random.nextInt(6) + 1;
+    for (var i = 1; i < attempts; i++) {
+      final a = _random.nextInt(6) + 1, b = _random.nextInt(6) + 1;
+      if (a + b > dice1 + dice2) {
+        dice1 = a;
+        dice2 = b;
+      }
+    }
     final int total = dice1 + dice2;
     final int nextPlayer = state.currentPlayer == 1 ? 2 : 1;
 
@@ -72,5 +80,14 @@ class NardBloc extends Bloc<NardEvent, NardState> {
   FutureOr<void> _resetGame(ResetGame$NardEvent event, Emitter<NardState> emit) {
     _roundRevision++;
     emit(NardState(mode: state.mode));
+  }
+
+  int get bonusLimit => state.isBotTurn ? 0 : 4;
+  void grantBonus(int count) => add(_Bonus(count, state));
+
+  void _bonus(_Bonus event, Emitter<NardState> emit) {
+    final count = event.count;
+    if (!identical(event.snapshot, state) || count <= 0 || count > bonusLimit) return;
+    _performRoll(emit, attempts: count);
   }
 }

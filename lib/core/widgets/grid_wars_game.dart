@@ -3,6 +3,7 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:grid_wars/core/ads/app_open_ads_service.dart';
 import 'package:grid_wars/core/router/app_router.dart';
 import 'package:grid_wars/core/theme/dark.dart';
 import 'package:grid_wars/core/theme/light.dart';
@@ -51,6 +52,7 @@ class GridWarsGame extends StatelessWidget {
             theme: Light.theme(),
             navigatorObservers: [
               FirebaseAnalyticsObserver(analytics: analytics),
+              AppOpenAdsService.instance.routeObserver,
             ],
             locale: context.locale,
             supportedLocales: context.supportedLocales,

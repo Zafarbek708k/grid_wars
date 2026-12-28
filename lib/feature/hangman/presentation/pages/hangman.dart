@@ -17,10 +17,20 @@ class Hangman extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color accent = gameAccentColor(HomeScreenApps.hangman);
 
+    final session = context.read<HangmanBloc>();
     return GameScene(
+      actions: [
+        GameTools(
+          game: HomeScreenApps.hangman,
+          session: session,
+          limit: () => session.bonusLimit,
+          grant: session.grantBonus,
+          large: 2,
+        ),
+      ],
       naturalBody: true,
       game: HomeScreenApps.hangman,
-      minBodyHeight: 670,
+      minBodyHeight: 470,
       body: BlocConsumer<HangmanBloc, HangmanState>(
         listenWhen: (previous, current) => !previous.isGameOver && current.isGameOver,
         listener: (context, state) {

@@ -1,0 +1,6 @@
+<en-US>
+• Added optional and required update prompts controlled by Remote Config.
+• Refreshed the update screen with clearer colors and version details.
+• Improved Sudoku settings and optional rewarded hints.
+• Polished ad availability and offline gameplay messaging.
+</en-US>

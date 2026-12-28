@@ -2,6 +2,7 @@ import 'farm_types.dart';
 
 class FarmBalance {
   static const rewardedCoins = 100;
+  static const largeRewardedCoins = 200;
   static const buy = [100, 500, 1500, 250, 300, 0];
   static const sellAnimal = [50, 250, 750, 125, 150, 150];
   static const prices = [25, 100, 250, 150];

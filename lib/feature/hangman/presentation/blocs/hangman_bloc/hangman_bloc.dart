@@ -14,6 +14,7 @@ part 'hangman_state.dart';
 
 class HangmanBloc extends Bloc<HangmanEvent, HangmanState> {
   HangmanBloc({Random? random}) : _random = random ?? Random(), super(const HangmanState()) {
+    on<_Bonus>(_bonus);
     on<NewGame$HangmanEvent>(_newGame);
     on<GuessLetter$HangmanEvent>(_guessLetter);
     add(const NewGame$HangmanEvent());
@@ -29,12 +30,27 @@ class HangmanBloc extends Bloc<HangmanEvent, HangmanState> {
   void _guessLetter(GuessLetter$HangmanEvent event, Emitter<HangmanState> emit) {
     if (state.isGameOver || state.guessedLetters.contains(event.letter)) return;
 
-    final HangmanState next = state.copyWith(guessedLetters: {...state.guessedLetters, event.letter});
+    _reveal([event.letter], emit);
+  }
+
+  void _reveal(Iterable<String> letters, Emitter<HangmanState> emit) {
+    final next = state.copyWith(guessedLetters: {...state.guessedLetters, ...letters});
     emit(next);
 
     if (next.isWin) {
       unawaited(DailyChallengeService.notifyGameCompleted('hangman'));
       unawaited(GameStatsService.recordCompletion('hangman'));
     }
+  }
+
+  Set<String> get _hidden => state.word.split('').toSet().difference(state.guessedLetters);
+
+  int get bonusLimit => state.isGameOver ? 0 : _hidden.length;
+  void grantBonus(int count) => add(_Bonus(count, state));
+
+  void _bonus(_Bonus event, Emitter<HangmanState> emit) {
+    final count = event.count;
+    if (!identical(event.snapshot, state) || count <= 0 || count > bonusLimit) return;
+    _reveal(_hidden.take(count), emit);
   }
 }

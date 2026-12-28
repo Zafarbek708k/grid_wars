@@ -13,9 +13,67 @@ class Minesweeper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final session = context.read<MinesweeperBloc>();
     return GameScene(
+      actions: [
+        GameTools(
+          game: HomeScreenApps.minesweeper,
+          session: session,
+          limit: () => session.bonusLimit,
+          grant: session.grantBonus,
+          options: () => BlocBuilder<MinesweeperBloc, MinesweeperState>(
+            bloc: session,
+            builder: (_, state) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: MinesweeperDifficulty.values.map((difficulty) {
+                    final bool isSelected = state.difficulty == difficulty;
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: AnimatedButton(
+                        onTap: () => context.read<MinesweeperBloc>().add(
+                          SelectDifficulty$MinesweeperEvent(difficulty: difficulty),
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          decoration: GamePalette.forGame(HomeScreenApps.minesweeper).tile(
+                            color: isSelected
+                                ? GamePalette.forGame(HomeScreenApps.minesweeper).accent.withValues(alpha: 0.2)
+                                : Colors.white.withValues(alpha: 0.05),
+                            border: Border.all(
+                              color: isSelected
+                                  ? GamePalette.forGame(HomeScreenApps.minesweeper).accent
+                                  : Colors.white24,
+                              width: 1.5,
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            'gameUi.${difficulty.name}'.tr(),
+                            style: TextStyle(
+                              color: isSelected
+                                  ? GamePalette.forGame(HomeScreenApps.minesweeper).accent
+                                  : Colors.white70,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
       game: HomeScreenApps.minesweeper,
-      minBodyHeight: 560,
+      minBodyHeight: 390,
       body: BlocConsumer<MinesweeperBloc, MinesweeperState>(
         listenWhen: (p, c) => (!p.isWin && c.isWin) || (!p.isGameOver && c.isGameOver),
         listener: (context, state) {
@@ -43,43 +101,6 @@ class Minesweeper extends StatelessWidget {
           return Column(
             children: [
               const SizedBox(height: 8),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: MinesweeperDifficulty.values.map((difficulty) {
-                  final bool isSelected = state.difficulty == difficulty;
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: AnimatedButton(
-                      onTap: () => context.read<MinesweeperBloc>().add(
-                        SelectDifficulty$MinesweeperEvent(difficulty: difficulty),
-                      ),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                        decoration: GamePalette.forGame(HomeScreenApps.minesweeper).tile(
-                          color: isSelected
-                              ? GamePalette.forGame(HomeScreenApps.minesweeper).accent.withValues(alpha: 0.2)
-                              : Colors.white.withValues(alpha: 0.05),
-                          border: Border.all(
-                            color: isSelected ? GamePalette.forGame(HomeScreenApps.minesweeper).accent : Colors.white24,
-                            width: 1.5,
-                          ),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          'gameUi.${difficulty.name}'.tr(),
-                          style: TextStyle(
-                            color: isSelected ? GamePalette.forGame(HomeScreenApps.minesweeper).accent : Colors.white70,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
               const SizedBox(height: 8),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,

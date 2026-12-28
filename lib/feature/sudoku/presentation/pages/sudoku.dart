@@ -1,13 +1,12 @@
+import 'package:grid_wars/core/ads/game_banner_ad.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:grid_wars/core/ads/admob_config.dart';
-import 'package:grid_wars/core/ads/game_banner_ad.dart';
 import 'package:grid_wars/core/constants/locale_keys.dart';
 import 'package:grid_wars/core/enums/home_screen_apps.dart';
 import 'package:grid_wars/core/widgets/game_scene/game_scene.dart';
 import '../blocs/sudoku_bloc/sudoku_bloc.dart';
-import '../services/sudoku_feedback.dart';
+import 'package:grid_wars/core/widgets/game_scene/game_feedback.dart';
 import '../widgets/sudoku_grid.dart';
 import '../widgets/sudoku_number_pad.dart';
 import '../widgets/sudoku_rewards_sheet.dart';
@@ -21,7 +20,7 @@ class Sudoku extends StatefulWidget {
 }
 
 class _SudokuState extends State<Sudoku> with WidgetsBindingObserver {
-  final _feedback = SudokuFeedback();
+  final _feedback = GameFeedback();
   late SudokuState _previous;
   bool _panelOpen = false;
 
@@ -83,10 +82,13 @@ class _SudokuState extends State<Sudoku> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => GameScene(
     game: HomeScreenApps.sudoku,
-    showIntroduction: false,
-    minBodyHeight: AdMobConfig.bannerId != null ? 550 : 470,
+    minBodyHeight: 480,
     actions: [
-      _ToolbarAction(icon: Icons.settings_rounded, tooltip: 'settings'.tr(), onTap: () => _openPanel(showSudokuSettings)),
+      _ToolbarAction(
+        icon: Icons.settings_rounded,
+        tooltip: 'settings'.tr(),
+        onTap: () => _openPanel(showSudokuSettings),
+      ),
       _ToolbarAction(
         icon: Icons.card_giftcard_rounded,
         tooltip: 'sudokuUi.gifts'.tr(),
@@ -101,45 +103,48 @@ class _SudokuState extends State<Sudoku> with WidgetsBindingObserver {
         if (state.board.isEmpty) {
           return const Center(child: CircularProgressIndicator());
         }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: 8),
-            Expanded(
-              child: Padding(
+        return LayoutBuilder(
+          builder: (context, box) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 8),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Center(
+                    child: AspectRatio(aspectRatio: 1, child: SudokuGrid(state: state)),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (MediaQuery.sizeOf(context).width >= 320 && box.maxHeight >= 610 && !state.isSolved)
+                const GameBannerAd(),
+              SudokuNumberPad(state: state),
+              const SizedBox(height: 16),
+              Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Center(
-                  child: AspectRatio(aspectRatio: 1, child: SudokuGrid(state: state)),
+                child: GameAction(
+                  game: HomeScreenApps.sudoku,
+                  label: LocaleKeys.resetGame.tr(),
+                  onTap: () => context.read<SudokuBloc>().add(const ResetGame$SudokuEvent()),
                 ),
               ),
-            ),
-            const SizedBox(height: 12),
-            if (!_panelOpen && !state.isSolved) const GameBannerAd(),
-            SudokuNumberPad(state: state),
-            const SizedBox(height: 16),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: GameAction(
-                game: HomeScreenApps.sudoku,
-                label: LocaleKeys.resetGame.tr(),
-                onTap: () => context.read<SudokuBloc>().add(const ResetGame$SudokuEvent()),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                '${'gameUi.mistakes'.tr()}: ${state.mistakes}',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: state.mistakes > 0 ? const Color(0xFFFFB3BA) : Colors.white60,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  '${'gameUi.mistakes'.tr()}: ${state.mistakes}',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: state.mistakes > 0 ? const Color(0xFFFFB3BA) : Colors.white60,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 14),
-          ],
+              const SizedBox(height: 14),
+            ],
+          ),
         );
       },
     ),

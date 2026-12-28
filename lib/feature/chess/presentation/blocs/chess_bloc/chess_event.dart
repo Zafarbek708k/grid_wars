@@ -30,3 +30,9 @@ class ResetGame$ChessEvent extends ChessEvent {
 class RequestBotMove$ChessEvent extends ChessEvent {
   const RequestBotMove$ChessEvent();
 }
+
+final class _Bonus extends ChessEvent {
+  const _Bonus(this.count, this.snapshot);
+  final int count;
+  final ChessState snapshot;
+}

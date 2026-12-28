@@ -1,9 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:easy_localization/easy_localization.dart';
-import '../../../core/ads/rewarded_bonus_button.dart';
-import '../../../core/ads/admob_config.dart';
-import '../domain/farm_balance.dart';
 import '../domain/farm_types.dart';
 import 'farm_cubit.dart';
 import 'farm_strings.dart';
@@ -81,21 +77,20 @@ class FarmOverlays extends StatelessWidget {
                   ],
                 ),
                 FarmButton(label: farmText('resume'), icon: Icons.play_arrow, onTap: c.resume),
-                if (AdMobConfig.enabled && c.canReceiveAdBonus(e.runId)) ...[
-                  const SizedBox(height: 16),
-                  RewardedBonusButton(
-                    key: ValueKey('ad-${e.runId}'),
-                    label: 'ads.farmBonus'.tr(namedArgs: {'n': '${FarmBalance.rewardedCoins}'}),
-                    isEligible: () => c.canReceiveAdBonus(e.runId),
-                    onEarned: () => c.grantAdBonus(e.runId),
-                    color: const Color(0xFF8D713D),
-                    textColor: farmInk,
-                  ),
-                ],
                 const SizedBox(height: 12),
-                FarmButton(label: farmText('restart'), icon: Icons.refresh, color: const Color(0xffb6874f), onTap: () => _restart(context)),
+                FarmButton(
+                  label: farmText('restart'),
+                  icon: Icons.refresh,
+                  color: const Color(0xffb6874f),
+                  onTap: () => _restart(context),
+                ),
                 const SizedBox(height: 12),
-                FarmButton(label: farmText('menu'), icon: Icons.grid_view, color: const Color(0xff81958a), onTap: c.menu),
+                FarmButton(
+                  label: farmText('menu'),
+                  icon: Icons.grid_view,
+                  color: const Color(0xff81958a),
+                  onTap: c.menu,
+                ),
               ] else ...[
                 if (won) Text('★' * e.medal, style: const TextStyle(color: Color(0xffd8a23d), fontSize: 45)),
                 Text(

@@ -54,7 +54,8 @@ class FarmCubit extends Cubit<int> {
     _resume = j['activeRun'] == null ? null : Map<String, dynamic>.from(j['activeRun'] as Map);
   }
 
-  bool get canContinue => _resume != null || (engine != null && (engine!.playing || engine!.status == FarmStatus.paused));
+  bool get canContinue =>
+      _resume != null || (engine != null && (engine!.playing || engine!.status == FarmStatus.paused));
   bool get readOnly => loading || _closing || isClosed || repository.futureVersion;
   void start(int id) {
     if (readOnly || id > unlocked || id < 1) return;
@@ -185,10 +186,10 @@ class FarmCubit extends Cubit<int> {
 
   /// Called only by the SDK's earned-reward callback. The receipt is part of
   /// the existing save, so returning to this run cannot claim it a second time.
-  bool grantAdBonus(String runId) {
+  bool grantAdBonus(String runId, {bool large = false}) {
     if (!canReceiveAdBonus(runId)) return false;
     final e = engine!;
-    e.coins += FarmBalance.rewardedCoins;
+    e.coins += large ? FarmBalance.largeRewardedCoins : FarmBalance.rewardedCoins;
     e.count('rewardedBonus');
     // Bonus coins are not market revenue and must not complete sell objectives.
     refresh();
@@ -241,7 +242,9 @@ class FarmCubit extends Cubit<int> {
     final revision = ++_saveRevision;
     saving = true;
     // Enqueue synchronously in the repository, including saves made by close().
-    final result = repository.save(snapshot).then<bool>((_) => true, onError: (Object error, StackTrace stack) => false);
+    final result = repository
+        .save(snapshot)
+        .then<bool>((_) => true, onError: (Object error, StackTrace stack) => false);
     final reported = result.then((ok) {
       if (revision == _saveRevision) {
         saveError = !ok;

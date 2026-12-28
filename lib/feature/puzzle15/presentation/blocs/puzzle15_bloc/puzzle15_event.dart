@@ -19,3 +19,9 @@ class TapTile$Puzzle15Event extends Puzzle15Event {
 class ResetGame$Puzzle15Event extends Puzzle15Event {
   const ResetGame$Puzzle15Event();
 }
+
+final class _Bonus extends Puzzle15Event {
+  const _Bonus(this.count, this.snapshot);
+  final int count;
+  final Puzzle15State snapshot;
+}

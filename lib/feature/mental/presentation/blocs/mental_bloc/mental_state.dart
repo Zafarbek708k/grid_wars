@@ -4,6 +4,7 @@ class MentalState extends Equatable {
   const MentalState({
     this.correctAnswerCount = 0,
     this.timer = 10,
+    this.timeBudget = 10,
     this.questions = const [],
     this.currentQuestionIndex = -1,
     this.isGameOver = false,
@@ -12,7 +13,7 @@ class MentalState extends Equatable {
   });
 
   final int correctAnswerCount;
-  final int timer;
+  final int timer, timeBudget;
   final List<MentalQuestion> questions;
   final int currentQuestionIndex;
   final bool isGameOver;
@@ -22,6 +23,7 @@ class MentalState extends Equatable {
   MentalState copyWith({
     int? correctAnswerCount,
     int? timer,
+    int? timeBudget,
     List<MentalQuestion>? questions,
     int? currentQuestionIndex,
     bool? isGameOver,
@@ -31,6 +33,7 @@ class MentalState extends Equatable {
     return MentalState(
       correctAnswerCount: correctAnswerCount ?? this.correctAnswerCount,
       timer: timer ?? this.timer,
+      timeBudget: timeBudget ?? this.timeBudget,
       questions: questions ?? this.questions,
       currentQuestionIndex: currentQuestionIndex ?? this.currentQuestionIndex,
       isGameOver: isGameOver ?? this.isGameOver,
@@ -43,6 +46,7 @@ class MentalState extends Equatable {
   List<Object?> get props => [
     correctAnswerCount,
     timer,
+    timeBudget,
     ...questions,
     currentQuestionIndex,
     isGameOver,
