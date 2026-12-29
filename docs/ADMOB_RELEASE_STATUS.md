@@ -13,10 +13,11 @@ bajarildi deb hisoblanmagan.
 | Android App ID | `ca-app-pub-8502761848934138~1183219450`, asosiy manifestda |
 | Android Rewarded ID | `ca-app-pub-8502761848934138/6691243148`, release uchun |
 | Debug/profile | Google rasmiy test ad-unitlari; production ID ishlatilmaydi |
-| SDK boshqaruvi | Markaziy service; init faqat Home yoki foydalanuvchi tanlagan bonus oqimida, startup/splashni to‘smaydi |
+| SDK boshqaruvi | Home ochilgach, UMP ruxsati bilan ishga tushadi. Ilova ochilishini to‘smaydi |
+| Oldindan yuklash | Home’da bitta zaxira banner, o‘yinga kirishda har ikki bonus turidan bittadan reklama tayyorlanadi. Zaxira 55 daqiqagacha saqlanadi |
 | UMP | Har ishga tushishda kutmasdan refresh; ad requestdan oldin SDK ruxsati; Profile privacy options |
 | Rewarded lifecycle | Bir vaqtning o‘zida bitta oqim; kechikkan load uchun dispose; bonus faqat SDK callback orqali |
-| Offline | Asosiy o‘yin reklama yoki internetga bog‘lanmagan |
+| Offline | O‘yin internetsiz ishlaydi. Tayyor reklama ko‘rsatilishi SDK’ga bog‘liq. Android’da internet qaytganda yuklash qayta boshlanadi |
 | Bonuslar | [Barcha faol o‘yinlardagi bonuslar](ADMOB_AD_FORMATS.md#in-game-offers) |
 | Kunlik topshiriq, Profil va o‘yin bannerlari | Android: `ca-app-pub-8502761848934138/5924794684`; debugda test ID, iOS production o‘chiq |
 | Interstitial | `ca-app-pub-8502761848934138/8291937728`; natijadan keyingi o‘tishda, cheklangan chastotada |

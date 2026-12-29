@@ -243,15 +243,15 @@ Every game below follows the same page chrome: a `Scaffold` with a translucent `
 - **How to play:** pick the correct answer from 4 options before the timer runs out. Every correct answer resets the 10-second timer and advances to the next question; difficulty (the number range) increases every 10 questions. One wrong answer or a timeout ends the run and shows your final correct-answer count.
 
 ### 9.4 Super Platformer (`feature/platformer/`)
-The most complex game — a real-time physics game, not a Bloc-driven turn-based one.
-- **Files:**
-  - `config/game_config.dart` — every tunable physics/scoring constant (gravity, jump force, player size, colors).
-  - `domain/entities/{level_model, platform_model, player_model, coin_model, power_up_model}.dart`
-  - `domain/physics/collision_engine.dart` — pure AABB collision math: `isLandingOnTop`, `isHittingFromBelow` (ceiling/head-bump), `isColliding`.
-  - `data/levels/{level_1,level_2,level_3,levels}.dart` — 3 hand-built levels (`platformerLevelBuilders`, a list of *factory functions* so restarting a level always starts from clean, unused-block state).
-  - `presentation/controllers/game_controller.dart` — a `ChangeNotifier`-based real-time game loop (`Ticker`, ~60fps), not a Bloc (physics doesn't fit request/response state transitions well).
-  - `presentation/pages/{platformer_home_screen, platformer_game_page}.dart`, `presentation/widgets/` (HUD, controls, overlays, platform/player/coin/power-up rendering).
-- **How to play:** on-screen left/right buttons + a jump button (or arrow keys/Space on a physical keyboard) move Mario-style through a side-scrolling level. Standing on top of any block is always safe; jumping into the underside of a block stops your ascent (head bump) instead of passing through it. **Question blocks** (marked `?`) only sometimes hide a reward — hit one from below to reveal it: a coin (adds to your coin count/score) or a mushroom (grows you permanently for that life, increasing both jump height and move speed). Collect scattered coins directly in the level too. Reach the flag to clear the level; clearing the last level shows "ALL LEVELS CLEAR" instead of a "Next Level" button. Falling into a pit or running out of time costs a life (and shrinks you back to small size on respawn); losing all lives ends the run.
+The Home grid uses upright portrait. Entering the Super Platformer lobby switches to landscape in either direction. Gameplay shares that orientation until the player exits the lobby.
+
+- **Movement.** Slide the right stick horizontally for variable speed. The left buttons jump and fire. Hold fire for a pulse every 0.32 seconds. A keyboard supports arrows or A/D, Space or W to jump, F to fire and Escape to pause.
+- **Heroes.** Ari is free. Ember costs 12 coins and runs 12% faster. Orbit costs 24 and blocks one turtle hit per level. Select a card to preview a hero, then use the purchase or equip button. Re-equipping is free.
+- **Local progress.** `domain/services/platformer_wallet.dart` saves the balance, lifetime coins, unlocked heroes, selected hero and remaining shots together under `platformer_wallet_v1`. Coins from the field and question blocks are credited on collection. Restarting clears the level counter and keeps the wallet.
+- **Blaster.** Start with 3 shots and carry up to 12. Use the gift panel or tap the empty blaster to spend 3 coins on 4 shots. An optional rewarded ad grants 6 shots on the earned callback. The lives bonuses remain available. Stomping turtles works with no ammo.
+- **Levels.** Reach each flag within 95, 80 and 70 seconds respectively. Each level adds a patrol. Jump over pipes and stairs. Hit question blocks from below for coins or a mushroom that improves speed and jumping. Pits and timeouts cost a life.
+- **Code.** `presentation/controllers/game_controller.dart` owns the ticker, inputs and progression. Its parts handle physics and interactions. `domain/physics/blaster.dart` checks the whole travel segment for the first wall or turtle. `data/levels/levels.dart` supplies fresh level instances. `presentation/widgets/character_sprite.dart` stores frame anchors for the character sheets.
+- **Coverage.** See `test/platformer_test.dart` and `test/platformer_features_test.dart` for movement, collision, inventory and progression cases.
 
 ### 9.5 15 Puzzle (`feature/puzzle15/`)
 - **Files:** `presentation/blocs/puzzle15_bloc/`, `presentation/pages/puzzle15.dart` (no domain layer — board state is simple enough to live directly in the Bloc).

@@ -24,6 +24,13 @@ enum CharacterSheet {
     Offset(122, 225),
     Offset(123, 235),
   ]),
+  crew('crew', 226, [
+    // Fox and robot share one texture. Each has four poses and a four-step run.
+    Offset(142, 233), Offset(129, 234), Offset(137, 186), Offset(139, 233),
+    Offset(127, 226), Offset(127, 232), Offset(127, 220), Offset(130, 233),
+    Offset(135, 229), Offset(121, 229), Offset(125, 177), Offset(128, 229),
+    Offset(124, 223), Offset(127, 230), Offset(123, 211), Offset(127, 230),
+  ]),
   turtle('turtle', 176, [
     Offset(117, 215),
     Offset(117, 216),
@@ -141,7 +148,9 @@ class _CharacterSpriteState extends State<CharacterSprite> {
     return SizedBox.fromSize(
       size: widget.size,
       child: _failed
-          ? FittedBox(child: Icon(widget.sheet == CharacterSheet.hero ? Icons.hiking : Icons.pets, color: Colors.white))
+          ? FittedBox(
+              child: Icon(widget.sheet != CharacterSheet.turtle ? Icons.hiking : Icons.pets, color: Colors.white),
+            )
           : null,
     );
   }
@@ -164,7 +173,7 @@ class _CharacterPainter extends CustomPainter {
     final cell = image.width / 4;
     final src = Rect.fromLTWH(sprite.frame % 4 * cell, sprite.frame ~/ 4 * cell, cell, cell);
     final dst = Rect.fromLTWH(-anchor.dx * scale, -anchor.dy * scale, 240 * scale, 240 * scale);
-    final isHero = sprite.sheet == CharacterSheet.hero;
+    final isHero = sprite.sheet != CharacterSheet.turtle;
     canvas.save();
     canvas.translate(size.width / 2, h);
     if (sprite.facingLeft) canvas.scale(-1, 1);
@@ -217,6 +226,7 @@ class _CharacterPainter extends CustomPainter {
   @override
   bool shouldRepaint(_CharacterPainter old) =>
       old.image != image ||
+      old.sprite.sheet != sprite.sheet ||
       old.sprite.frame != sprite.frame ||
       old.sprite.facingLeft != sprite.facingLeft ||
       old.sprite.grounded != sprite.grounded ||

@@ -47,14 +47,14 @@ failing to load the ad does not grant anything.
 
 ### Rewarded interstitial
 
-Before requesting this ad, the app shows the reward and lets the player
+Before displaying this ad, the app shows the reward and lets the player
 choose **Skip** or **Continue to ad**. Both rewarded formats may occupy the
 whole screen. No bonus is tied to a click, banner impression or ordinary
 interstitial.
 
 ### In-game offers
 
-The gift icon opens the choices. A blocked choice cannot start a request.
+The gift icon opens the choices. A blocked choice cannot show an ad or grant a reward.
 The user can close the panel and continue playing without an ad.
 
 | Game | Rewarded | Rewarded interstitial | Conditions |
@@ -69,7 +69,7 @@ The user can close the panel and continue playing without an ad.
 | Hangman | Reveal 1 letter | Reveal 2 letters | Each letter reveals all its occurrences |
 | Snake and Tetris | Half speed for 10 s | Half speed for 30 s | Only active game time counts. No stacking |
 | Bubble Shooter | Pop 2 lowest bubbles | Pop 6 lowest bubbles | Floating bubbles fall. No score bonus |
-| Super Platformer | Add 1 life | Add 3 lives | Up to 9 lives |
+| Super Platformer | Add 1 life or 6 blaster shots | Add 3 lives | Up to 9 lives and 12 shots. A pack of 4 shots also costs 3 earned coins offline. |
 | Farmstead | 100 coins | 200 coins | Either choice consumes the run's single saved reward |
 | Sudoku | Reveal 1 cell, erase wrong numbers or reset mistakes | Reveal 3 cells | Each reward checks the puzzle revision and claim token |
 
@@ -86,6 +86,27 @@ between the board and the number pad. Short screens prioritize the play area.
 The farm and platformer use HUD gifts without a banner on the playfield.
 The 320×50 ad needs enough width and permission to request ads. A failed load
 collapses the slot.
+
+### Loading ahead of time
+
+- Home starts one spare banner for the shared 320×50 ad unit. A visible
+  placement takes exclusive ownership and starts loading a replacement.
+  No hidden ad views are mounted to populate the cache.
+- Entering a game from Home or Daily Challenge preloads one rewarded ad and
+  one rewarded interstitial. The next eligible bonus tap uses the requested
+  format, even if the network has since disconnected. The SDK decides whether
+  it can play. The app never downloads a separate video file.
+- A tap can wait up to three seconds in total for background preparation,
+  including SDK initialization and the current ad load. Explicit consent
+  forms are outside that limit. A later success stays available for another
+  tap without opening an ad automatically.
+- Android monitors the default network and retries on reconnection.
+  Preloading checks UMP permission and never opens a consent form. Changing
+  privacy settings, memory pressure and leaving the library clear unused ads.
+- Unused ads expire locally after 55 minutes, before Google's one-hour limit
+  for [rewarded](https://developers.google.com/admob/android/rewarded) and
+  [rewarded interstitial](https://developers.google.com/admob/android/rewarded-interstitial)
+  ads. The foreground screen checks for missing inventory every five minutes.
 
 ### Native advanced
 
@@ -127,6 +148,10 @@ update the iOS native configuration.
 ## Code map
 
 - `lib/core/ads/admob_config.dart`: per-format platform/build IDs and validation.
+- `lib/core/ads/game_ad_preloader.dart` handles navigation, lifecycle and
+  Android connectivity events from `AdNetworkStream.kt`.
+- `lib/core/ads/ad_slot.dart` and `ad_loaders.dart` manage ownership,
+  concurrent requests, expiry, backoff and late SDK callbacks.
 - `lib/core/ads/rewarded_ads_service.dart`: shared lazy SDK setup, UMP consent,
   full-screen exclusivity, rewarded and rewarded-interstitial reward callbacks.
 - `lib/core/ads/rewarded_interstitial_bonus_button.dart`: reward explanation,

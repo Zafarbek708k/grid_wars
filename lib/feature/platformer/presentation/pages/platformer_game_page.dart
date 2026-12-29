@@ -12,26 +12,36 @@ import 'package:grid_wars/feature/platformer/presentation/widgets/player_widget.
 import 'package:grid_wars/feature/platformer/presentation/widgets/power_up_widget.dart';
 import 'package:grid_wars/feature/platformer/presentation/widgets/turtle_widget.dart';
 
+import '../../domain/services/platformer_wallet.dart';
+import '../widgets/ammo_panel.dart';
+import '../widgets/pulse_art.dart';
+
 class PlatformerGamePage extends StatefulWidget {
-  const PlatformerGamePage({super.key});
+  const PlatformerGamePage({super.key, this.wallet});
+  final PlatformerWallet? wallet;
 
   @override
   State<PlatformerGamePage> createState() => _PlatformerGamePageState();
 }
 
-class _PlatformerGamePageState extends State<PlatformerGamePage> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+class _PlatformerGamePageState extends State<PlatformerGamePage>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final GameController _controller;
   final FocusNode _focusNode = FocusNode();
+  final _controlAmmo = ValueNotifier<int?>(null);
+
+  // A running ticker should not rebuild both control pads every frame.
+  void _syncControls() {
+    _controlAmmo.value = _controller.status == GameStatus.playing ? _controller.wallet.ammo : null;
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
 
-    // Lock to landscape mode
-    SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
-
-    _controller = GameController(vsync: this);
+    _controller = GameController(vsync: this, wallet: widget.wallet);
+    _controller.addListener(_syncControls);
     _controller.startGame();
 
     // Focus for keyboard input
@@ -51,19 +61,26 @@ class _PlatformerGamePageState extends State<PlatformerGamePage> with SingleTick
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _focusNode.dispose();
+    _controller.removeListener(_syncControls);
+    _controlAmmo.dispose();
     _controller.dispose();
 
-    // Restore orientation settings
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.portraitUp,
-      DeviceOrientation.portraitDown,
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
     super.dispose();
   }
 
   KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
+    if (event.logicalKey == LogicalKeyboardKey.keyF) {
+      if (event is KeyDownEvent) {
+        if (_controller.wallet.ammo == 0) {
+          openAmmoPanel(context, _controller);
+        } else {
+          _controller.fireDown();
+        }
+      } else if (event is KeyUpEvent) {
+        _controller.fireUp();
+      }
+      return KeyEventResult.handled;
+    }
     if (event is KeyDownEvent) {
       if (event.logicalKey == LogicalKeyboardKey.arrowLeft || event.logicalKey == LogicalKeyboardKey.keyA) {
         _controller.onLeftDown();
@@ -119,10 +136,9 @@ class _PlatformerGamePageState extends State<PlatformerGamePage> with SingleTick
                     final double viewportWidth = constraints.maxWidth;
                     final double viewportHeight = constraints.maxHeight;
 
-                    _controller.updateViewportWidth(viewportWidth);
-
-                    // Dynamic scale to fit virtualWorldHeight
+                    if (viewportHeight <= 0 || viewportWidth <= 0) return const SizedBox.shrink();
                     final double scaleY = viewportHeight / GameConfig.virtualWorldHeight;
+                    _controller.updateViewportWidth(viewportWidth / scaleY);
 
                     return AnimatedBuilder(
                       animation: _controller,
@@ -155,7 +171,8 @@ class _PlatformerGamePageState extends State<PlatformerGamePage> with SingleTick
                                       ..._controller.level.platforms.map((platform) {
                                         final double screenX = platform.x - cameraX;
                                         // Render culling
-                                        if (screenX + platform.width < -100 || screenX > (viewportWidth / scaleY) + 100) {
+                                        if (screenX + platform.width < -100 ||
+                                            screenX > (viewportWidth / scaleY) + 100) {
                                           return const SizedBox.shrink();
                                         }
 
@@ -185,7 +202,10 @@ class _PlatformerGamePageState extends State<PlatformerGamePage> with SingleTick
                                         return Positioned(
                                           left: screenX,
                                           top: powerUp.y,
-                                          child: PowerUpWidget(powerUp: powerUp, animationTime: _controller.animationTime),
+                                          child: PowerUpWidget(
+                                            powerUp: powerUp,
+                                            animationTime: _controller.animationTime,
+                                          ),
                                         );
                                       }),
 
@@ -212,11 +232,27 @@ class _PlatformerGamePageState extends State<PlatformerGamePage> with SingleTick
                                         ),
                                       ),
 
+                                      for (final pulse in _controller.blaster.pulses)
+                                        Positioned(
+                                          left: pulse.x - cameraX - 18,
+                                          top: pulse.y - 10,
+                                          child: CustomPaint(
+                                            size: const Size(36, 20),
+                                            painter: PulsePainter(pulse.sign),
+                                          ),
+                                        ),
                                       // Player
                                       Positioned(
                                         left: _controller.player.x - cameraX,
                                         top: _controller.player.y,
-                                        child: PlayerWidget(player: _controller.player, animationTime: _controller.animationTime),
+                                        child: PlayerWidget(
+                                          player: _controller.player,
+                                          animationTime: _controller.animationTime,
+                                          hero: _controller.wallet.selected,
+                                          armed: _controller.wallet.ammo > 0 || _controller.blaster.cooldown > 0,
+                                          armored: _controller.armored,
+                                          cooldown: _controller.blaster.cooldown,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -277,16 +313,21 @@ class _PlatformerGamePageState extends State<PlatformerGamePage> with SingleTick
                 ),
               ),
 
-              // Lower Area: Touch Controls
-              Expanded(
-                flex: 1,
-                child: GameControls(
-                  onLeftDown: _controller.onLeftDown,
-                  onLeftUp: _controller.onLeftUp,
-                  onRightDown: _controller.onRightDown,
-                  onRightUp: _controller.onRightUp,
-                  onJump: _controller.jump,
-                ),
+              ValueListenableBuilder<int?>(
+                valueListenable: _controlAmmo,
+                builder: (_, ammo, _) => ammo == null
+                    ? const SizedBox.shrink()
+                    : SizedBox(
+                        height: (MediaQuery.sizeOf(context).shortestSide * .27).clamp(78.0, 122.0),
+                        child: GameControls(
+                          steer: _controller.steer,
+                          jump: _controller.jump,
+                          fireDown: _controller.fireDown,
+                          fireUp: _controller.fireUp,
+                          ammo: ammo,
+                          openAmmo: () => openAmmoPanel(context, _controller),
+                        ),
+                      ),
               ),
             ],
           ),

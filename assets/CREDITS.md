@@ -3,7 +3,8 @@
 ## Super Platformer characters
 
 - `assets/images/platformer/hero.webp` and `turtle.webp` are original character sheets created for GridArena using OpenAI's built-in image generation tool. No third-party character art was used.
-- Both sheets are transparent WebP images with 16 frames arranged in a 4 × 4 grid. The hero has idle, running, jumping and landing poses. The tortoise has lookout, walking and shell retreat poses.
+- `assets/images/platformer/crew.webp` contains the original Ember fox and Orbit robot. Each has idle, airborne, landing and running frames generated with the same tool.
+- All three sheets are transparent WebP images with 16 frames arranged in a 4 × 4 grid. The hero has idle, running, jumping and landing poses. The tortoise has lookout, walking and shell retreat poses.
 - `tool/platformer/character_prompts.json` records the original prompts and WebP packaging settings. Frame anchors are in `lib/feature/platformer/presentation/widgets/character_sprite.dart`.
 - `docs/previews/platformer/{hero,turtle}.webp` are animated pose previews assembled from the same sheets. They are outside the Flutter asset bundle.
 

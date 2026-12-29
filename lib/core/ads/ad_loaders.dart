@@ -68,21 +68,21 @@ class AdLoaders {
     BannerAd? ad;
     try {
       ad = BannerAd(
-      adUnitId: id,
-      size: AdSize.banner,
-      request: _request,
-      listener: BannerAdListener(
-        onAdLoaded: (_) {
-          if (!result.isCompleted) result.complete(true);
-        },
-        onAdFailedToLoad: (_, error) {
-          // A later auto-refresh must not dispose a mounted AdWidget.
-          if (result.isCompleted) return;
-          diagnostics.record(AdStage.loading, '${error.domain}/${error.code}', error.message);
-          result.complete(false);
-        },
-      ),
-    );
+        adUnitId: id,
+        size: AdSize.banner,
+        request: _request,
+        listener: BannerAdListener(
+          onAdLoaded: (_) {
+            if (!result.isCompleted) result.complete(true);
+          },
+          onAdFailedToLoad: (_, error) {
+            // A later auto-refresh must not dispose a mounted AdWidget.
+            if (result.isCompleted) return;
+            diagnostics.record(AdStage.loading, '${error.domain}/${error.code}', error.message);
+            result.complete(false);
+          },
+        ),
+      );
       unawaited(
         ad.load().catchError((Object error) {
           if (result.isCompleted) return;

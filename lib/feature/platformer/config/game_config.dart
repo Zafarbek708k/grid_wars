@@ -29,7 +29,8 @@ class GameConfig {
   static const Duration frameDuration = Duration(milliseconds: 16);
 
   /// Default level time in seconds
-  static const int defaultLevelTime = 300;
+  static const int defaultLevelTime = 95;
+  static const levelTimes = [defaultLevelTime, 80, 70];
 
   /// Scoring constants
   static const int scoreCoin = 100;

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/coin_model.dart';
 import '../../domain/entities/player_model.dart';
 import '../../domain/entities/turtle_model.dart';
+import '../../domain/services/platformer_wallet.dart';
 import 'coin_widget.dart';
 import 'player_widget.dart';
 import 'platformer_intro_scenery.dart';
@@ -10,7 +11,8 @@ import 'turtle_widget.dart';
 
 /// A decorative diorama. Its animation never starts the gameplay controller.
 class PlatformerIntroScene extends StatefulWidget {
-  const PlatformerIntroScene({super.key});
+  const PlatformerIntroScene({super.key, this.hero = RunnerHero.pilot});
+  final RunnerHero hero;
 
   @override
   State<PlatformerIntroScene> createState() => _PlatformerIntroSceneState();
@@ -104,7 +106,7 @@ class _PlatformerIntroSceneState extends State<PlatformerIntroScene> with Single
                           Positioned(
                             left: _hero.x,
                             top: _hero.y + float,
-                            child: PlayerWidget(player: _hero, animationTime: time),
+                            child: PlayerWidget(player: _hero, animationTime: time, hero: widget.hero),
                           ),
                           Positioned(
                             left: _turtle.x,

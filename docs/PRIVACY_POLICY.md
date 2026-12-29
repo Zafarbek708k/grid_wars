@@ -13,22 +13,26 @@ including its advertising features, and the choices available to you.
 You can play the included games without creating an account. Normal gameplay
 works without an internet connection after installation.
 
-On Android, GridArena offers Google AdMob ads in several placements. Rewarded
-ads are requested when you choose a clearly labelled bonus action, such as
-receiving coins in Farmstead or choosing a Sudoku hint or mistake-related bonus.
-Games also offer a rewarded-interstitial option. The app explains the bonus
-and lets you skip before requesting the ad. Watching either rewarded format
+On Android, GridArena may ask Google AdMob to load a banner when you open
+Home and to load both types of rewarded ads when you enter a game. These
+requests can occur even if you never choose a bonus. The app keeps an unused
+ad of each type in memory for up to 55 minutes and may load a replacement
+after use or expiry.
+
+You choose whether to watch a rewarded ad for a bonus, such as coins in
+Farmstead or a Sudoku hint. For rewarded interstitials, the app explains
+the bonus and lets you skip before the ad starts. Watching either rewarded format
 is not required to start or continue normal gameplay. In-game rewards are not
 cash and cannot be withdrawn or exchanged for real money through GridArena.
 
 Game screens, Daily Challenge and Profile may display Google AdMob banners.
-Home may show
-a clearly labelled native ad between game-grid sections. A standard
+Home may show a clearly labelled native ad between game-grid sections. A standard
 interstitial may appear at a result-screen transition after you choose Replay
 or Home, with frequency limits. An app-open ad may appear after you return to
 the app if the Home screen is still visible. These formats do not grant game
-bonuses. All ads need internet access and applicable advertising permission,
-may not always be available, and never block gameplay when unavailable.
+bonuses. Loading new ads requires internet access and applicable advertising
+permission. An ad that has already loaded may still play if you lose your
+connection. You can keep playing if an ad is unavailable.
 
 Production ads are currently configured for Android. iOS production ad units
 are not configured yet. Other technical services described below may

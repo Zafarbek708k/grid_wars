@@ -23,6 +23,7 @@ class GameTools extends StatefulWidget {
     this.small = 1,
     this.large = 3,
     this.options,
+    this.bonusFooter,
     this.onOpen,
     this.onClose,
     this.soundEvents,
@@ -36,6 +37,7 @@ class GameTools extends StatefulWidget {
   final ValueChanged<int> grant;
   final int small, large;
   final Widget Function()? options;
+  final WidgetBuilder? bonusFooter;
   final VoidCallback? onOpen, onClose;
   final Stream<Object?>? soundEvents;
 
@@ -227,6 +229,10 @@ class _GameToolsState extends State<GameTools> {
             isEligible: () => can(large),
             onEarned: () => earn(large),
           ),
+        ],
+        if (widget.bonusFooter != null) ...[
+          const Divider(color: Colors.white24, height: 32),
+          widget.bonusFooter!(sheet),
         ],
       ],
     );

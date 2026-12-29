@@ -1,14 +1,19 @@
 part of 'game_controller.dart';
 
 extension _GameInteractions on GameController {
+  void _collectCoin() {
+    _coins++;
+    player.score += GameConfig.scoreCoin;
+    wallet.collect();
+  }
+
   void _hitBlockFromBelow(PlatformModel platform) {
     if (platform.type != PlatformType.questionBlock || platform.isUsed) return;
 
     platform.isUsed = true;
     switch (platform.bonusType) {
       case BonusType.coin:
-        _coins++;
-        player.score += GameConfig.scoreCoin;
+        _collectCoin();
         break;
       case BonusType.mushroom:
         activePowerUps.add(
@@ -28,8 +33,7 @@ extension _GameInteractions on GameController {
     for (final coin in level.coins) {
       if (!coin.collected && CollisionEngine.isColliding(player.rect, coin.rect)) {
         coin.collected = true;
-        _coins++;
-        player.score += GameConfig.scoreCoin;
+        _collectCoin();
       }
     }
 
@@ -60,12 +64,17 @@ extension _GameInteractions on GameController {
         player.isJumping = true;
         player.score += GameConfig.scoreEnemyDefeat;
       } else if (!player.isInvulnerable) {
-        if (player.isBig) {
-          player.shrink();
+        if (armored || player.isBig) {
+          if (armored) {
+            armored = false;
+          } else {
+            player.shrink();
+          }
           _invulnerabilityLeft = 1.2;
           player.isInvulnerable = true;
         } else {
           _handlePlayerDeath();
+          return;
         }
       }
     }
@@ -73,6 +82,7 @@ extension _GameInteractions on GameController {
 
   void _checkFinishCollision() {
     if (CollisionEngine.isColliding(player.rect, level.finishPoint.rect)) {
+      _releaseInput();
       _status = GameStatus.levelComplete;
       _ticker?.stop();
       // Add level clear score bonus

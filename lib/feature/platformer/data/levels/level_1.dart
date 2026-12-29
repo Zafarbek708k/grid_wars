@@ -182,12 +182,14 @@ LevelModel createLevel1() {
       CoinModel(id: 'coin_7', x: 2235, y: groundY - 120),
     ],
     turtles: [
+      TurtleModel(id: 'scout', x: 555, y: groundY - 38, patrolStart: 470, patrolEnd: 740, speed: 62),
       TurtleModel(
         id: 'turtle_1',
         x: 1320,
         y: groundY - 38,
         patrolStart: 1190,
         patrolEnd: 1480,
+        speed: 62,
       ),
       TurtleModel(
         id: 'turtle_2',
@@ -195,7 +197,7 @@ LevelModel createLevel1() {
         y: groundY - 38,
         patrolStart: 1840,
         patrolEnd: 2070,
-        speed: 54,
+        speed: 70,
       ),
     ],
   );

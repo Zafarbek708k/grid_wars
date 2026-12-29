@@ -144,28 +144,35 @@ class RewardedAdsService {
     T? ad;
     var active = true;
     var stage = AdStage.consent;
+    // Bound the combined cold path, not each separate network operation.
+    // A visible consent form and ad always run until the user closes them.
+    final wait = Stopwatch()..start();
+    Future<R> bounded<R>(Future<R> operation) => operation.timeout(const Duration(seconds: 3) - wait.elapsed);
     try {
       // A ready ad still needs UMP authorization, but never a new network
       // refresh just to display it. Only the SDK can decide if it plays offline.
       if (!slot.ready && !online.value) return RewardedResult.unavailable;
-      if (!slot.ready) await privacy.refreshForAds();
-      if (!await privacy.canRequestAds()) {
+      final refreshed = slot.ready || await bounded(privacy.refreshForAds());
+      if (!await bounded(privacy.canRequestAds())) {
         _invalidate();
-        if (!online.value || !await privacy.ensureConsent(canPresent)) return RewardedResult.unavailable;
+        if (!refreshed || !online.value) return RewardedResult.unavailable;
+        wait.stop();
+        if (!await privacy.ensureConsent(canPresent)) return RewardedResult.unavailable;
+        wait.start();
       }
       if (!canPresent()) return RewardedResult.cancelled;
       if (!slot.ready) {
         if (!online.value) return RewardedResult.unavailable;
         stage = AdStage.initialization;
-        await _initialize();
+        await bounded(_initialize());
         if (!canPresent()) return RewardedResult.cancelled;
         if (!online.value && !slot.ready) return RewardedResult.unavailable;
         stage = AdStage.loading;
         // Join an in-flight request. A late load can serve the next tap,
         // but must never auto-present after this tap has timed out.
-        await slot.fill(() => load(unitId), retry: true).timeout(const Duration(seconds: 3));
+        await bounded(slot.fill(() => load(unitId), retry: true));
         if (!canPresent()) return RewardedResult.cancelled;
-        if (!await privacy.canRequestAds()) {
+        if (!await bounded(privacy.canRequestAds())) {
           _invalidate();
           return RewardedResult.unavailable;
         }

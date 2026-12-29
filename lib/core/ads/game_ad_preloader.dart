@@ -22,7 +22,9 @@ class GameAdPreloader with WidgetsBindingObserver {
 
   void start() {
     if (_active ||
-        (AdMobConfig.bannerId == null && AdMobConfig.rewardedId == null && AdMobConfig.rewardedInterstitialId == null)) {
+        (AdMobConfig.bannerId == null &&
+            AdMobConfig.rewardedId == null &&
+            AdMobConfig.rewardedInterstitialId == null)) {
       return;
     }
     _active = true;

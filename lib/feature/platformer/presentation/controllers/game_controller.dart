@@ -12,11 +12,18 @@ import 'package:grid_wars/feature/platformer/domain/entities/player_model.dart';
 import 'package:grid_wars/feature/platformer/domain/entities/power_up_model.dart';
 import 'package:grid_wars/feature/platformer/domain/physics/collision_engine.dart';
 
+import '../../domain/physics/blaster.dart';
+import '../../domain/services/platformer_wallet.dart';
+
 part 'game_interactions.dart';
+part 'game_physics.dart';
 
 enum GameStatus { ready, playing, paused, levelComplete, gameOver }
 
 class GameController extends ChangeNotifier {
+  final PlatformerWallet wallet;
+  final blaster = Blaster();
+  late bool armored;
   late LevelModel level;
   late PlayerModel player;
 
@@ -50,7 +57,10 @@ class GameController extends ChangeNotifier {
   bool _isMovingLeft = false;
   bool _isMovingRight = false;
 
-  GameController({TickerProvider? vsync}) {
+  double _axis = 0;
+  bool _firing = false;
+  GameController({TickerProvider? vsync, PlatformerWallet? wallet}) : wallet = wallet ?? PlatformerWallet() {
+    armored = this.wallet.selected == RunnerHero.robot;
     level = platformerLevelBuilders[_currentLevelIndex]();
     player = PlayerModel(x: level.playerSpawn.dx, y: level.playerSpawn.dy);
 
@@ -81,6 +91,7 @@ class GameController extends ChangeNotifier {
   void pauseGame() {
     if (_status == GameStatus.playing) {
       _status = GameStatus.paused;
+      _releaseInput();
       _ticker?.stop();
       _lastElapsed = null;
       notifyListeners();
@@ -104,16 +115,19 @@ class GameController extends ChangeNotifier {
   }
 
   void _loadLevel(int index) {
+    final restarting = index == _currentLevelIndex;
     _currentLevelIndex = index;
     level = platformerLevelBuilders[index]();
     activePowerUps.clear();
+    blaster.clear();
+    armored = wallet.selected == RunnerHero.robot;
+    if (restarting) player = PlayerModel(x: level.playerSpawn.dx, y: level.playerSpawn.dy);
     player.resetToSpawn(level.playerSpawn.dx, level.playerSpawn.dy);
-    player.velocityX = 0;
-    _timeRemaining = GameConfig.defaultLevelTime;
+    if (player.isBig) player.y -= GameConfig.playerBigHeight - GameConfig.playerSmallHeight;
+    _timeRemaining = GameConfig.levelTimes[index];
     _coins = 0;
     _cameraX = 0.0;
-    _isMovingLeft = false;
-    _isMovingRight = false;
+    _releaseInput();
     _secondAccumulator = 0.0;
     animationTime = 0.0;
     _invulnerabilityLeft = 0.0;
@@ -137,7 +151,28 @@ class GameController extends ChangeNotifier {
 
   // --- Input Handlers (Hold-to-move & Keyboard) ---
 
+  void steer(double x) {
+    if (_status != GameStatus.playing) return;
+    _axis = x.clamp(-1.0, 1.0);
+    _updateHorizontalVelocity();
+  }
+
+  void fireDown() {
+    if (_status != GameStatus.playing || wallet.ammo == 0) return;
+    _firing = true;
+    if (blaster.fire(player, wallet)) notifyListeners();
+  }
+
+  void fireUp() => _firing = false;
+
+  void _releaseInput() {
+    _isMovingLeft = _isMovingRight = _firing = false;
+    _axis = 0;
+    _updateHorizontalVelocity();
+  }
+
   void onLeftDown() {
+    if (_status != GameStatus.playing && _status != GameStatus.ready) return;
     _isMovingLeft = true;
     player.direction = PlayerDirection.left;
     _updateHorizontalVelocity();
@@ -149,6 +184,7 @@ class GameController extends ChangeNotifier {
   }
 
   void onRightDown() {
+    if (_status != GameStatus.playing && _status != GameStatus.ready) return;
     _isMovingRight = true;
     player.direction = PlayerDirection.right;
     _updateHorizontalVelocity();
@@ -173,19 +209,11 @@ class GameController extends ChangeNotifier {
   }
 
   void _updateHorizontalVelocity() {
-    final double speed = player.isBig ? GameConfig.playerSpeedBig : GameConfig.playerSpeed;
-    if (_isMovingLeft && !_isMovingRight) {
-      player.velocityX = -speed;
-      player.isMoving = true;
-      player.direction = PlayerDirection.left;
-    } else if (_isMovingRight && !_isMovingLeft) {
-      player.velocityX = speed;
-      player.isMoving = true;
-      player.direction = PlayerDirection.right;
-    } else {
-      player.velocityX = 0;
-      player.isMoving = false;
-    }
+    final speed = (player.isBig ? GameConfig.playerSpeedBig : GameConfig.playerSpeed) * wallet.selected.speedFactor;
+    final axis = _isMovingLeft == _isMovingRight ? _axis : (_isMovingLeft ? -1.0 : 1.0);
+    player.velocityX = axis * speed;
+    player.isMoving = axis != 0;
+    if (axis != 0) player.direction = axis < 0 ? PlayerDirection.left : PlayerDirection.right;
   }
 
   // --- Main Controlled Game Loop (Physics & State Update) ---
@@ -210,15 +238,27 @@ class GameController extends ChangeNotifier {
       _invulnerabilityLeft = math.max(0, _invulnerabilityLeft - dt);
       player.isInvulnerable = _invulnerabilityLeft > 0;
     }
+    final lives = player.lives;
     _updateTimer(dt);
+    if (lives != player.lives) {
+      notifyListeners();
+      return;
+    }
     final double previousPlayerBottom = player.bottom;
     for (final turtle in level.turtles) {
       turtle.update(dt);
     }
+    player.score += blaster.advance(dt, level) * GameConfig.scoreEnemyDefeat;
+    _updateHorizontalVelocity();
+    if (_firing && wallet.ammo > 0) blaster.fire(player, wallet);
     final previousX = player.x;
     final wasGrounded = player.isGrounded;
     _updatePhysics(dt);
-    _checkTurtleCollisions(previousPlayerBottom);
+    if (lives == player.lives) _checkTurtleCollisions(previousPlayerBottom);
+    if (lives != player.lives) {
+      notifyListeners();
+      return;
+    }
     player.advanceMotion(dt, previousX: previousX, wasGrounded: wasGrounded);
     _checkCollectibles();
     _checkFinishCollision();
@@ -238,77 +278,6 @@ class GameController extends ChangeNotifier {
     }
   }
 
-  void _updatePhysics(double dt) {
-    // 1. Horizontal integration
-    player.x += player.velocityX * dt;
-
-    // World boundary clamping
-    if (player.x < 0) {
-      player.x = 0;
-    } else if (player.x + player.width > level.worldWidth) {
-      player.x = level.worldWidth - player.width;
-    }
-
-    // 2. Vertical integration with gravity
-    player.velocityY += GameConfig.gravity * dt;
-    if (player.velocityY > GameConfig.maxFallSpeed) {
-      player.velocityY = GameConfig.maxFallSpeed;
-    }
-
-    final double previousTop = player.top;
-    final double previousBottom = player.bottom;
-    player.y += player.velocityY * dt;
-
-    // 3. Landing resolution: standing on top of a platform
-    bool landedOnAnyPlatform = false;
-
-    for (final platform in level.platforms) {
-      if (CollisionEngine.isLandingOnTop(
-        player: player.rect,
-        platform: platform.rect,
-        previousBottom: previousBottom,
-        velocityY: player.velocityY,
-      )) {
-        player.y = platform.top - player.height;
-        player.velocityY = 0.0;
-        player.isGrounded = true;
-        player.isJumping = false;
-        landedOnAnyPlatform = true;
-        break;
-      }
-    }
-
-    if (!landedOnAnyPlatform) {
-      player.isGrounded = false;
-      if (player.velocityY > 10.0) {
-        player.isJumping = true;
-      }
-    }
-
-    // 4. Ceiling resolution: jumping into the underside of a platform stops
-    //    the ascent (Mario's head bumps the block) instead of tunnelling
-    //    through it, and pops a question block's bonus if it has one.
-    for (final platform in level.platforms) {
-      if (CollisionEngine.isHittingFromBelow(
-        player: player.rect,
-        block: platform.rect,
-        previousTop: previousTop,
-        velocityY: player.velocityY,
-      )) {
-        player.y = platform.bottom;
-        player.velocityY = 0.0;
-        player.isJumping = false;
-        _hitBlockFromBelow(platform);
-        break;
-      }
-    }
-
-    // 5. Pit hazard check (falling off the bottom of the world)
-    if (player.y > level.worldHeight + 80) {
-      _handlePlayerDeath();
-    }
-  }
-
   void _updateCamera(double dt) {
     // Smooth camera following player at 35% of viewport width
     final double targetX = player.x - (_viewportWidth * 0.35);
@@ -318,6 +287,8 @@ class GameController extends ChangeNotifier {
   }
 
   void _handlePlayerDeath() {
+    _releaseInput();
+    blaster.clear();
     player.lives--;
     if (player.lives <= 0) {
       _status = GameStatus.gameOver;
@@ -326,12 +297,15 @@ class GameController extends ChangeNotifier {
       // Respawn player
       player.shrink();
       player.resetToSpawn(level.playerSpawn.dx, level.playerSpawn.dy);
+      _invulnerabilityLeft = 1.3;
+      player.isInvulnerable = true;
       _cameraX = 0.0;
     }
   }
 
   void _onTimeExpired() {
     _handlePlayerDeath();
+    if (_status == GameStatus.playing) _timeRemaining = GameConfig.levelTimes[_currentLevelIndex];
   }
 
   @override

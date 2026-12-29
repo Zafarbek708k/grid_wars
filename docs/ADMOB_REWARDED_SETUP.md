@@ -12,8 +12,11 @@
   mistake counter. Changing the puzzle invalidates old claims.
 - Banners have their own space on Daily Challenge, Profile and supported
   game screens. Failed ads collapse without granting rewards.
+- [Preloading](ADMOB_AD_FORMATS.md#loading-ahead-of-time) starts on Home for
+  banners and at game entry for both rewarded formats. A ready ad may work
+  after the device disconnects. Offline playback depends on the SDK.
 - Rewarded interstitials explain the bonus and offer a Skip action before
-  requesting an ad.
+  showing an ad.
 - **Native advanced:** a clearly labelled full-width native-template ad row is
   inserted between sections of the Home game grid. Failed requests collapse.
 - **Interstitial:** can appear at a replay/Home choice on a result screen, only
@@ -25,13 +28,13 @@
 - Starting, resuming, and finishing games never depends on the ad SDK or internet.
   Loading/consent failures leave normal gameplay available. Closing an ad without
   an earned-reward callback does not grant a bonus.
-- Only one ad/privacy flow can run at once. A second tap cannot spend another
-  request or duplicate a reward. Late-loaded ads/forms are disposed after timeout.
+- Only one full-screen ad or privacy flow can run at once. Background loads
+  can run concurrently. A second tap cannot duplicate a reward.
 - Loading is bounded. Once native fullscreen content is visible, its dismissal
-  controls the flow; no timeout permits another ad over content still showing.
-- UMP consent information is refreshed silently after the first frame and before
-  requesting an ad, with required privacy choices exposed in **Profile**. This
-  best-effort refresh never delays the app or presents forms by itself. Nothing
+  controls the flow. No timeout permits another ad over content still showing.
+- UMP consent information is refreshed silently after the first frame.
+  Each new ad request checks UMP permission. **Profile** exposes required
+  privacy choices. The refresh never delays the app or presents forms by itself. Nothing
   initializes or displays the Mobile Ads SDK from `main()`, splash, or
   application-start callbacks.
 

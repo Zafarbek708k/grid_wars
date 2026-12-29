@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:grid_wars/core/ads/app_open_ads_service.dart';
@@ -47,10 +50,33 @@ class _MainNavigationState extends State<MainNavigation>
 
   void _onTabChange() {
     final index = _controller.index;
+    if (_currentIndex.value != index && _pageRoute?.isCurrent == true) {
+      _setHomeOrientation(index == 0);
+    }
     _currentIndex.value = index;
     _adPreloader.selectHome(index == 0);
     _appOpenAds.setHomeTabSelected(index == 0);
     _canPop.value = index == 0;
+  }
+
+  void _setHomeOrientation(bool home) {
+    unawaited(
+      SystemChrome.setPreferredOrientations(
+        home ? const [DeviceOrientation.portraitUp] : DeviceOrientation.values,
+      ),
+    );
+  }
+
+  // Some games reset orientation in dispose, after didPopNext has fired.
+  void _onTransition(AnimationStatus status) {
+    if (status != AnimationStatus.dismissed) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted &&
+          _pageRoute?.isCurrent == true &&
+          _currentIndex.value == 0) {
+        _setHomeOrientation(true);
+      }
+    });
   }
 
   @override
@@ -58,24 +84,31 @@ class _MainNavigationState extends State<MainNavigation>
     super.didChangeDependencies();
     final route = ModalRoute.of(context);
     if (route is PageRoute<dynamic> && !identical(route, _pageRoute)) {
+      _pageRoute?.secondaryAnimation?.removeStatusListener(_onTransition);
       if (_pageRoute != null) _appOpenAds.routeObserver.unsubscribe(this);
       _pageRoute = route;
+      route.secondaryAnimation?.addStatusListener(_onTransition);
       _appOpenAds.routeObserver.subscribe(this, route);
       _appOpenAds.setMainRouteVisible(true);
     }
   }
 
   @override
-  void didPush() => _appOpenAds.setMainRouteVisible(true);
+  void didPush() {
+    if (_currentIndex.value == 0) _setHomeOrientation(true);
+    _appOpenAds.setMainRouteVisible(true);
+  }
 
   @override
   void didPushNext() {
+    if (_currentIndex.value == 0) _setHomeOrientation(false);
     _appOpenAds.setMainRouteVisible(false);
     _adPreloader.setGameVisible(true);
   }
 
   @override
   void didPopNext() {
+    if (_currentIndex.value == 0) _setHomeOrientation(true);
     _adPreloader.setGameVisible(false);
     _appOpenAds.setMainRouteVisible(true);
   }
@@ -85,6 +118,7 @@ class _MainNavigationState extends State<MainNavigation>
 
   @override
   void dispose() {
+    _pageRoute?.secondaryAnimation?.removeStatusListener(_onTransition);
     _adPreloader.dispose();
     if (_pageRoute != null) _appOpenAds.routeObserver.unsubscribe(this);
     _appOpenAds.setMainRouteVisible(false);

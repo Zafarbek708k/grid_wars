@@ -1,219 +1,277 @@
-import 'dart:io';
+import 'dart:math' as math;
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:vibration/vibration.dart';
 
+/// A pointer belongs to the first control it touches, even if it slides
+/// outside. The opposite hand can still jump or shoot independently.
 class GameControls extends StatelessWidget {
-  final VoidCallback onLeftDown;
-  final VoidCallback onLeftUp;
-  final VoidCallback onRightDown;
-  final VoidCallback onRightUp;
-  final VoidCallback onJump;
-
   const GameControls({
     super.key,
-    required this.onLeftDown,
-    required this.onLeftUp,
-    required this.onRightDown,
-    required this.onRightUp,
-    required this.onJump,
+    required this.steer,
+    required this.jump,
+    required this.fireDown,
+    required this.fireUp,
+    required this.ammo,
+    required this.openAmmo,
   });
 
-  void _triggerHaptic() {
-    try {
-      if (Platform.isIOS) {
-        HapticFeedback.lightImpact();
-      } else {
-        Vibration.vibrate(duration: 30, amplitude: 60);
-      }
-    } catch (_) {}
-  }
+  final ValueChanged<double> steer;
+  final VoidCallback jump, fireDown, fireUp, openAmmo;
+  final int ammo;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFF091420),
-        border: const Border(top: BorderSide(color: Color(0xFF1E3A5F), width: 2.0)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.5), blurRadius: 10, offset: const Offset(0, -3))],
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xff173749), Color(0xff071722)],
       ),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          children: [
-            Expanded(
-              flex: 2,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Center(
-                      child: _HoldButton(
-                        icon: Icons.arrow_back_ios_new_rounded,
-                        label: 'LEFT',
-                        color: Colors.cyanAccent,
-                        onDown: () {
-                          _triggerHaptic();
-                          onLeftDown();
-                        },
-                        onUp: onLeftUp,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Center(
-                      child: _HoldButton(
-                        icon: Icons.arrow_forward_ios_rounded,
-                        label: 'RIGHT',
-                        color: Colors.cyanAccent,
-                        onDown: () {
-                          _triggerHaptic();
-                          onRightDown();
-                        },
-                        onUp: onRightUp,
-                      ),
-                    ),
-                  ),
-                ],
+      border: Border(top: BorderSide(color: Color(0xff4c788f), width: 1.5)),
+    ),
+    child: LayoutBuilder(
+      builder: (_, box) {
+        final d = math.min(box.maxHeight - 8, box.maxWidth / 3.7).clamp(0.0, 116.0);
+        if (d < 1) return const SizedBox.shrink();
+        return Padding(
+          padding: EdgeInsets.symmetric(horizontal: math.min(box.maxWidth * .05, 40)),
+          child: Row(
+            children: [
+              _KeyCap(
+                diameter: d * .87,
+                icon: Icons.keyboard_double_arrow_up_rounded,
+                label: 'runner.jump'.tr(),
+                light: const Color(0xffffe46b),
+                dark: const Color(0xffed842c),
+                down: jump,
               ),
-            ),
-            const SizedBox(width: 16),
-            Flexible(
-              child: // Action Button (JUMP)
-              _TapButton(
-                icon: Icons.arrow_upward_rounded,
-                label: 'JUMP (A)',
-                color: Colors.redAccent,
-                onTap: () {
-                  _triggerHaptic();
-                  onJump();
-                },
+              SizedBox(width: d * .21),
+              _KeyCap(
+                diameter: d * .73,
+                icon: ammo == 0 ? Icons.add_rounded : Icons.bolt_rounded,
+                label: ammo == 0 ? 'runner.refill'.tr() : 'runner.fire'.tr(args: [ammo.toString()]),
+                light: const Color(0xff91faff),
+                dark: const Color(0xff138fc2),
+                down: ammo == 0 ? openAmmo : fireDown,
+                up: fireUp,
+                count: ammo,
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _HoldButton extends StatefulWidget {
-  final IconData icon;
-  final String label;
-  final Color color;
-  final VoidCallback onDown;
-  final VoidCallback onUp;
-
-  const _HoldButton({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.onDown,
-    required this.onUp,
-  });
-
-  @override
-  State<_HoldButton> createState() => _HoldButtonState();
-}
-
-class _HoldButtonState extends State<_HoldButton> {
-  bool _isPressed = false;
-
-  void _handlePressStart() {
-    setState(() => _isPressed = true);
-    widget.onDown();
-  }
-
-  void _handlePressEnd() {
-    if (_isPressed) {
-      setState(() => _isPressed = false);
-      widget.onUp();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => _handlePressStart(),
-      onTapUp: (_) => _handlePressEnd(),
-      onTapCancel: _handlePressEnd,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 90),
-        width: 68,
-        height: 52,
-        decoration: BoxDecoration(
-          color: _isPressed ? widget.color.withValues(alpha: 0.3) : const Color(0xFF142436),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: _isPressed ? widget.color : widget.color.withValues(alpha: 0.4), width: 2.0),
-          boxShadow: [
-            if (_isPressed) BoxShadow(color: widget.color.withValues(alpha: 0.5), blurRadius: 12, spreadRadius: 2),
-          ],
-        ),
-        child: Icon(widget.icon, color: _isPressed ? Colors.white : widget.color, size: 28),
-      ),
-    );
-  }
-}
-
-class _TapButton extends StatefulWidget {
-  final IconData icon;
-  final String label;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _TapButton({required this.icon, required this.label, required this.color, required this.onTap});
-
-  @override
-  State<_TapButton> createState() => _TapButtonState();
-}
-
-class _TapButtonState extends State<_TapButton> {
-  bool _isPressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) {
-        setState(() => _isPressed = true);
-        widget.onTap();
+              const Spacer(),
+              _Stick(diameter: d, steer: steer),
+            ],
+          ),
+        );
       },
-      onTapUp: (_) => setState(() => _isPressed = false),
-      onTapCancel: () => setState(() => _isPressed = false),
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 90),
-        width: 100,
-        height: 52,
-        decoration: BoxDecoration(
-          color: _isPressed ? widget.color.withValues(alpha: 0.35) : const Color(0xFF2E1318),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: _isPressed ? widget.color : widget.color.withValues(alpha: 0.5), width: 2.2),
-          boxShadow: [
-            if (_isPressed) BoxShadow(color: widget.color.withValues(alpha: 0.6), blurRadius: 14, spreadRadius: 2),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(widget.icon, color: _isPressed ? Colors.white : widget.color, size: 26),
-                const SizedBox(width: 4),
-                Text(
-                  'JUMP',
-                  style: TextStyle(
-                    color: _isPressed ? Colors.white : widget.color,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 14,
-                    letterSpacing: 1.0,
+    ),
+  );
+}
+
+class _KeyCap extends StatefulWidget {
+  const _KeyCap({
+    required this.diameter,
+    required this.icon,
+    required this.light,
+    required this.dark,
+    required this.down,
+    required this.label,
+    this.up,
+    this.count,
+  });
+  final double diameter;
+  final IconData icon;
+  final Color light, dark;
+  final String label;
+  final VoidCallback down;
+  final VoidCallback? up;
+  final int? count;
+
+  @override
+  State<_KeyCap> createState() => _KeyCapState();
+}
+
+class _KeyCapState extends State<_KeyCap> {
+  int? pointer;
+
+  void _release(PointerEvent event) {
+    if (!mounted || pointer != event.pointer) return;
+    setState(() => pointer = null);
+    widget.up?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.diameter;
+    final pressed = pointer != null;
+    return Semantics(
+      button: true,
+      label: widget.label,
+      onTap: () {
+        widget.down();
+        widget.up?.call();
+      },
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: (e) {
+          if (pointer != null) return;
+          setState(() => pointer = e.pointer);
+          HapticFeedback.selectionClick();
+          widget.down();
+        },
+        onPointerUp: _release,
+        onPointerCancel: _release,
+        child: SizedBox.square(
+          dimension: d,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned.fill(child: DecoratedBox(decoration: _rim(widget.light))),
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 65),
+                top: d * (pressed ? .14 : .08),
+                child: Container(
+                  width: d * .80,
+                  height: d * .80,
+                  decoration: _cap(widget.light, widget.dark, pressed ? 1 : d * .06),
+                  child: Icon(widget.icon, size: d * .53, color: const Color(0xff0b2c3e)),
+                ),
+              ),
+              if (widget.count != null)
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    alignment: Alignment.center,
+                    width: d * .38,
+                    height: d * .33,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(color: widget.light),
+                      color: const Color(0xff071e33),
+                    ),
+                    child: FittedBox(
+                      child: Text(
+                        '${widget.count}',
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white),
+                      ),
+                    ),
                   ),
                 ),
-              ],
-            ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+BoxDecoration _rim(Color accent) => BoxDecoration(
+  shape: BoxShape.circle,
+  border: Border.all(color: accent.withValues(alpha: .45), width: 1.5),
+  gradient: const LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xff061722), Color(0xff23465b)],
+  ),
+  boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 5, offset: Offset(0, 3))],
+);
+
+BoxDecoration _cap(Color light, Color dark, double depth) => BoxDecoration(
+  shape: BoxShape.circle,
+  border: Border.all(color: Colors.white38, width: 1.4),
+  gradient: RadialGradient(
+    center: const Alignment(-.3, -.65),
+    radius: 1.25,
+    colors: [Color.lerp(light, Colors.white, .6)!, light, dark],
+  ),
+  boxShadow: [BoxShadow(color: Color.lerp(dark, Colors.black, .48)!, offset: Offset(0, depth))],
+);
+
+class _Stick extends StatefulWidget {
+  const _Stick({required this.diameter, required this.steer});
+  final double diameter;
+  final ValueChanged<double> steer;
+
+  @override
+  State<_Stick> createState() => _StickState();
+}
+
+class _StickState extends State<_Stick> {
+  int? pointer;
+  Offset knob = Offset.zero;
+
+  void _move(PointerEvent e) {
+    if (!mounted || e.pointer != pointer) return;
+    final radius = widget.diameter / 2;
+    final vector = e.localPosition - Offset(radius, radius);
+    final travel = radius * .5;
+    setState(() => knob = vector / math.max(travel, vector.distance));
+    // Vertical drift should not slow a horizontal run. A small dead zone
+    // lets the thumb rest on the stick without moving the player.
+    final x = (vector.dx / travel).clamp(-1.0, 1.0);
+    widget.steer(x.abs() < .17 ? 0 : x.sign * ((x.abs() - .17) / .83));
+  }
+
+  void _release(PointerEvent e) {
+    if (!mounted || e.pointer != pointer) return;
+    setState(() {
+      pointer = null;
+      knob = Offset.zero;
+    });
+    widget.steer(0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.diameter;
+    const light = Color(0xff69e6f2);
+    return Semantics(
+      label: 'runner.steer'.tr(),
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: (e) {
+          if (pointer != null) return;
+          pointer = e.pointer;
+          _move(e);
+        },
+        onPointerMove: _move,
+        onPointerUp: _release,
+        onPointerCancel: _release,
+        child: Container(
+          width: d,
+          height: d,
+          decoration: _rim(light),
+          child: Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: d * .76,
+                height: d * .76,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white12),
+                ),
+              ),
+              for (final side in [-1, 1])
+                Align(
+                  alignment: Alignment(side * 1.03, 0),
+                  child: Icon(
+                    side < 0 ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+                    size: d * .28,
+                    color: knob.dx * side > .17 ? Colors.white : light,
+                  ),
+                ),
+              AnimatedContainer(
+                duration: pointer == null ? const Duration(milliseconds: 120) : Duration.zero,
+                curve: Curves.easeOut,
+                transform: Matrix4.translationValues(knob.dx * d * .25, knob.dy * d * .25, 0),
+                width: d * .49,
+                height: d * .49,
+                decoration: _cap(light, const Color(0xff226b91), d * .045),
+                child: Icon(Icons.drag_indicator_rounded, size: d * .26, color: const Color(0xff194a60)),
+              ),
+            ],
           ),
         ),
       ),

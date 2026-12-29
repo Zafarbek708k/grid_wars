@@ -1,6 +1,7 @@
 import 'package:grid_wars/core/enums/home_screen_apps.dart';
 import 'package:grid_wars/core/widgets/game_scene/game_tools.dart';
 import '../controllers/game_controller.dart';
+import 'ammo_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:grid_wars/core/widgets/buttons/clay_button.dart';
 import 'package:grid_wars/feature/platformer/config/game_config.dart';
@@ -54,7 +55,7 @@ class GameHud extends StatelessWidget {
                     // COINS
                     _HudColumn(
                       title: 'COINS',
-                      value: 'x${coins.toString().padLeft(2, '0')}',
+                      value: '+$coins / ${controller.wallet.balance}',
                       icon: Icons.monetization_on_rounded,
                       color: Colors.amber,
                     ),
@@ -92,6 +93,10 @@ class GameHud extends StatelessWidget {
               run: () => controller.level,
               soundTick: coins,
               onOpen: controller.pauseGame,
+              onClose: () {
+                if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) controller.resumeGame();
+              },
+              bonusFooter: (_) => AmmoPanel(controller: controller),
               limit: () => controller.lifeBonusLimit,
               grant: controller.addLives,
             ),
