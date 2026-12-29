@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grid_wars/feature/platformer/config/game_config.dart';
 import 'package:grid_wars/feature/platformer/domain/entities/player_model.dart';
+import 'package:grid_wars/feature/platformer/domain/entities/turtle_model.dart';
 import 'package:grid_wars/feature/platformer/domain/physics/collision_engine.dart';
 import 'package:grid_wars/feature/platformer/presentation/controllers/game_controller.dart';
 
@@ -77,6 +78,48 @@ void main() {
       expect(player.isBig, isFalse);
       expect(player.height, GameConfig.playerSmallHeight);
       expect(player.bottom, initialBottom);
+    });
+  });
+
+  group('Character motion', () {
+    test('Run cycle advances by ground distance and pauses in the air', () {
+      final player = PlayerModel(x: 12, y: 0, isGrounded: true, isMoving: true);
+      player.advanceMotion(.02, previousX: 8, wasGrounded: true);
+      final step = player.stride;
+      expect(step, greaterThan(0));
+      player.x = 8;
+      player.advanceMotion(.01, previousX: 12, wasGrounded: true);
+      expect(player.stride, closeTo(step * 2, 1e-9));
+      player.isGrounded = false;
+      player.advanceMotion(.02, previousX: 12, wasGrounded: true);
+      expect(player.stride, closeTo(step * 2, 1e-9));
+    });
+
+    test('Landing is triggered once and respawn clears the impact', () {
+      final player = PlayerModel(x: 1, y: 0, isGrounded: true);
+      player.advanceMotion(.02, previousX: 1, wasGrounded: false);
+      expect(player.landingAge, 0);
+      player.advanceMotion(.02, previousX: 1, wasGrounded: true);
+      expect(player.landingAge, .02);
+      player.resetToSpawn(0, 0);
+      expect(player.landingAge, greaterThan(.28));
+      expect(player.idleTime, 0);
+    });
+
+    test('Tortoise turns at the edge and stops moving during shell retreat', () {
+      final turtle = TurtleModel(id: 'test', x: 1, y: 0, patrolStart: 0, speed: 50);
+      turtle.update(.03);
+      expect(turtle.x, 0);
+      expect(turtle.direction, 1);
+      expect(turtle.turnAge, 0);
+      final stride = turtle.stride;
+      turtle.defeated = true;
+      turtle.update(.2);
+      expect(turtle.visible, isTrue);
+      expect(turtle.x, 0);
+      expect(turtle.stride, stride);
+      turtle.update(TurtleModel.retreatDuration);
+      expect(turtle.visible, isFalse);
     });
   });
 

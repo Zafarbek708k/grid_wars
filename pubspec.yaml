@@ -1,7 +1,7 @@
 name: grid_wars
 description: "A new Flutter game project."
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
-version: 1.0.19+19
+version: 1.0.20+20
 
 #// dev
 environment:
@@ -84,6 +84,7 @@ flutter:
     - assets/translations/
     - assets/audio/farmstead/
     - assets/images/farmstead/
+    - assets/images/platformer/
     - assets/images/game_cards/
 
   fonts:

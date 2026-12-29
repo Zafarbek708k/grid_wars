@@ -17,7 +17,10 @@ class PlayerModel {
   bool isMoving;
   bool isBig;
   bool isInvulnerable;
-  double animationTime;
+  // One full gait cycle spans two steps. Only ground travel advances it.
+  double stride = 0;
+  double landingAge = 1;
+  double idleTime = 0;
 
   PlayerDirection direction;
   int lives;
@@ -35,7 +38,6 @@ class PlayerModel {
     this.isMoving = false,
     this.isBig = false,
     this.isInvulnerable = false,
-    this.animationTime = 0.0,
     this.direction = PlayerDirection.right,
     this.lives = 3,
     this.score = 0,
@@ -48,6 +50,23 @@ class PlayerModel {
   double get top => y;
   double get left => x;
   double get right => x + width;
+
+  void advanceMotion(double dt, {required double previousX, required bool wasGrounded}) {
+    final distance = (x - previousX).abs();
+    if (!isGrounded) {
+      idleTime = 0;
+      landingAge = 1;
+      return;
+    }
+    landingAge = wasGrounded ? landingAge + dt : 0;
+    if (isMoving && distance > 0) {
+      stride = (stride + distance / (height * 2.2)) % 1;
+      idleTime = 0;
+    } else {
+      idleTime += dt;
+      stride = 0;
+    }
+  }
 
   /// Grow to Big Player state
   void grow() {
@@ -81,7 +100,9 @@ class PlayerModel {
     isJumping = false;
     isMoving = false;
     isInvulnerable = false;
-    animationTime = 0.0;
+    stride = 0;
+    idleTime = 0;
+    landingAge = 1;
     direction = PlayerDirection.right;
   }
 }

@@ -18,8 +18,8 @@ class PlatformerIntroScene extends StatefulWidget {
 
 class _PlatformerIntroSceneState extends State<PlatformerIntroScene> with SingleTickerProviderStateMixin {
   late final AnimationController _motion = AnimationController(vsync: this, duration: const Duration(seconds: 8));
-  final _hero = PlayerModel(x: 0, y: 0, width: 60, height: 84, isMoving: true, isGrounded: true);
-  final _turtle = TurtleModel(id: 'intro', x: 0, y: 0);
+  final _hero = PlayerModel(x: 0, y: 0, width: 72, height: 104, isGrounded: true);
+  final _turtle = TurtleModel(id: 'intro', x: 0, y: 0, width: 64, height: 58);
   final _coins = List.generate(3, (i) => CoinModel(id: 'intro-$i', x: i * 24, y: 0, width: 21, height: 21));
   late final Widget _island = Image.asset(
     'assets/images/game_cards/mario2D.webp',
@@ -48,6 +48,35 @@ class _PlatformerIntroSceneState extends State<PlatformerIntroScene> with Single
     super.dispose();
   }
 
+  // Sample the loop directly so a paused intro or a repeated build can't
+  // advance the characters twice. The return trip stays on the island.
+  void _poseCharacters(double time) {
+    final approach = ((time - 1.8) / .32).clamp(0.0, 1.0);
+    final jump = ((time - 2.12) / .88).clamp(0.0, 1.0);
+    final back = ((time - 5.5) / .5).clamp(0.0, 1.0);
+    final airborne = jump > 0 && jump < 1;
+    final moving = (approach > 0 && approach < 1) || (back > 0 && back < 1);
+    final center = 132 + 38 * approach + 39 * jump - 77 * back;
+    _hero
+      ..x = center - _hero.width / 2
+      ..y = 238 - _hero.height - 216 * jump * (1 - jump)
+      ..direction = time >= 5.3 && time < 6.6 ? PlayerDirection.left : PlayerDirection.right
+      ..isMoving = moving
+      ..isGrounded = !airborne
+      ..velocityY = airborne ? (jump * 2 - 1) * 620 : 0
+      ..stride = back > 0 ? back : approach * .5
+      ..landingAge = time >= 3 ? time - 3 : 1
+      ..idleTime = moving || airborne ? 0 : time % 3;
+
+    final patrol = time % 4;
+    final travel = (patrol - 2).abs() / 2;
+    _turtle
+      ..x = 240 + 60 * travel
+      ..direction = patrol < 2 ? -1 : 1
+      ..turnAge = time % 2
+      ..stride = (time / 2) % 1;
+  }
+
   @override
   Widget build(BuildContext context) {
     return ExcludeSemantics(
@@ -68,25 +97,19 @@ class _PlatformerIntroSceneState extends State<PlatformerIntroScene> with Single
                     builder: (context, _) {
                       final time = _motion.value * 8;
                       final float = math.sin(time * math.pi / 4) * 4;
-                      // A complete hop fits inside the loop, with both feet landing
-                      // at the same position before the next walking cycle.
-                      final hop = ((_motion.value - .38) / .24).clamp(0.0, 1.0);
-                      final jump = math.sin(hop * math.pi) * 45;
-                      _hero.isGrounded = jump < 1;
-                      _hero.isJumping = jump >= 1;
-                      _turtle.direction = math.cos(time * math.pi / 4) < 0 ? -1 : 1;
+                      _poseCharacters(time);
                       return Stack(
                         children: [
                           Positioned(left: 40, top: -8 + float, child: _island),
                           Positioned(
-                            left: 155,
-                            top: 151 + float - jump,
+                            left: _hero.x,
+                            top: _hero.y + float,
                             child: PlayerWidget(player: _hero, animationTime: time),
                           ),
                           Positioned(
-                            left: 254 + math.sin(time * math.pi / 4) * 13,
-                            top: 211 + float,
-                            child: TurtleWidget(turtle: _turtle, animationTime: time),
+                            left: _turtle.x,
+                            top: 231 - _turtle.height + float,
+                            child: TurtleWidget(turtle: _turtle),
                           ),
                           for (var i = 0; i < _coins.length; i++)
                             Positioned(

@@ -19,8 +19,7 @@ class PlatformerGamePage extends StatefulWidget {
   State<PlatformerGamePage> createState() => _PlatformerGamePageState();
 }
 
-class _PlatformerGamePageState extends State<PlatformerGamePage>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+class _PlatformerGamePageState extends State<PlatformerGamePage> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final GameController _controller;
   final FocusNode _focusNode = FocusNode();
 
@@ -156,8 +155,7 @@ class _PlatformerGamePageState extends State<PlatformerGamePage>
                                       ..._controller.level.platforms.map((platform) {
                                         final double screenX = platform.x - cameraX;
                                         // Render culling
-                                        if (screenX + platform.width < -100 ||
-                                            screenX > (viewportWidth / scaleY) + 100) {
+                                        if (screenX + platform.width < -100 || screenX > (viewportWidth / scaleY) + 100) {
                                           return const SizedBox.shrink();
                                         }
 
@@ -187,15 +185,12 @@ class _PlatformerGamePageState extends State<PlatformerGamePage>
                                         return Positioned(
                                           left: screenX,
                                           top: powerUp.y,
-                                          child: PowerUpWidget(
-                                            powerUp: powerUp,
-                                            animationTime: _controller.animationTime,
-                                          ),
+                                          child: PowerUpWidget(powerUp: powerUp, animationTime: _controller.animationTime),
                                         );
                                       }),
 
                                       // Patrol enemies
-                                      ..._controller.level.turtles.where((turtle) => !turtle.defeated).map((turtle) {
+                                      ..._controller.level.turtles.where((turtle) => turtle.visible).map((turtle) {
                                         final double screenX = turtle.x - cameraX;
                                         if (screenX + turtle.width < -100 || screenX > (viewportWidth / scaleY) + 100) {
                                           return const SizedBox.shrink();
@@ -203,7 +198,7 @@ class _PlatformerGamePageState extends State<PlatformerGamePage>
                                         return Positioned(
                                           left: screenX,
                                           top: turtle.y,
-                                          child: TurtleWidget(turtle: turtle, animationTime: _controller.animationTime),
+                                          child: TurtleWidget(turtle: turtle),
                                         );
                                       }),
 
@@ -221,10 +216,7 @@ class _PlatformerGamePageState extends State<PlatformerGamePage>
                                       Positioned(
                                         left: _controller.player.x - cameraX,
                                         top: _controller.player.y,
-                                        child: PlayerWidget(
-                                          player: _controller.player,
-                                          animationTime: _controller.animationTime,
-                                        ),
+                                        child: PlayerWidget(player: _controller.player, animationTime: _controller.animationTime),
                                       ),
                                     ],
                                   ),

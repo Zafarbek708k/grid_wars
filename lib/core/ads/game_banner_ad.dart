@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'ad_diagnostics.dart';
+import 'ad_slot.dart';
 import 'admob_config.dart';
 import 'rewarded_ads_service.dart';
 
@@ -19,134 +20,105 @@ class GameBannerAd extends StatefulWidget {
 
 class _GameBannerAdState extends State<GameBannerAd> with WidgetsBindingObserver {
   final _service = RewardedAdsService.instance;
-  final _diagnostics = AdDiagnostics();
   BannerAd? _ad;
-  Timer? _timeout;
-  bool _loading = false, _ready = false;
+  bool _loading = false;
+  bool _reload = false;
   bool _reserved = true;
   bool _visible = false;
-  int _generation = 0;
+  int _adRevision = 0;
   double _availableWidth = 0;
-  DateTime? _lastAttempt;
 
-  bool get _canLoad => mounted && _visible && _availableWidth >= AdSize.banner.width;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final visible = TickerMode.valuesOf(context).enabled && ModalRoute.isCurrentOf(context) == true;
-    if (visible && !_visible) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _visible) unawaited(_load());
-      });
-    }
-    _visible = visible;
-  }
+  bool get _canLoad => mounted && _visible && _availableWidth >= AdSize.banner.width && !_service.busy.value;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _service.busy.addListener(_onAdFlowChanged);
+    _service.online.addListener(_onConnection);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled && ModalRoute.isCurrentOf(context) == true;
+    if (visible && !_visible) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _onAdFlowChanged());
+    }
+    _visible = visible;
+  }
+
+  void _onConnection() {
+    if (_service.online.value) unawaited(_load(retry: true));
   }
 
   void _onAdFlowChanged() {
-    if (!_service.busy.value) unawaited(_afterAdFlow());
+    if (mounted && !_service.busy.value) unawaited(_refresh());
   }
 
-  Future<void> _afterAdFlow() async {
-    if (!mounted || _loading) return;
-    if (_ad != null && !await _service.privacy.canRequestAds()) {
-      if (mounted) _discard();
-      return;
+  Future<void> _refresh() async {
+    final old = _ad;
+    if (old != null) {
+      if (_adRevision == _service.consentRevision && await _service.privacy.canRequestAds()) return;
+      if (!mounted || !identical(old, _ad)) return;
+      setState(() => _ad = null);
+      // Detach the native view before releasing its ad.
+      WidgetsBinding.instance.addPostFrameCallback((_) => disposeAd(old));
     }
-    if (_ad == null) unawaited(_load());
+    await _load();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_afterAdFlow());
+    if (state == AppLifecycleState.resumed) _onAdFlowChanged();
   }
 
-  Future<void> _load() async {
-    final id = AdMobConfig.bannerId;
-    if (id == null || !_canLoad || _loading || _ad != null || _service.busy.value) {
+  Future<void> _load({bool retry = false}) async {
+    if (!_canLoad || _ad != null || AdMobConfig.bannerId == null) return;
+    if (_loading) {
+      _reload |= retry;
       return;
     }
-    if (_lastAttempt != null && DateTime.now().difference(_lastAttempt!) < const Duration(seconds: 20)) {
-      return;
-    }
-    // Throttle the whole attempt, including consent failures. Otherwise two
-    // mounted slots can repeatedly wake each other via the shared busy flag.
-    _lastAttempt = DateTime.now();
     _loading = true;
-    if (!_reserved) setState(() => _reserved = true);
-    final generation = _generation;
+    final revision = _service.consentRevision;
+    bool canMount() => _canLoad && revision == _service.consentRevision;
+    if (!_reserved && _service.online.value) setState(() => _reserved = true);
     try {
-      if (!await _service.prepareBanner(canLoad: () => _canLoad && generation == _generation)) {
+      final ad = await _service.takeBanner(canMount, retry: retry);
+      if (ad == null) return;
+      if (!canMount()) {
+        disposeAd(ad);
         return;
       }
-      if (!_canLoad || generation != _generation) return;
-      final ad = BannerAd(
-        adUnitId: id,
-        size: AdSize.banner,
-        request: const AdRequest(nonPersonalizedAds: true),
-        listener: BannerAdListener(
-          onAdLoaded: (ad) {
-            if (!mounted || generation != _generation || !identical(_ad, ad)) {
-              unawaited(ad.dispose().catchError((Object _) {}));
-              return;
-            }
-            _timeout?.cancel();
-            setState(() => _ready = true);
-          },
-          onAdFailedToLoad: (ad, error) {
-            _diagnostics.record(AdStage.loading, '${error.domain}/${error.code}', error.message);
-            if (mounted && identical(_ad, ad)) {
-              _discard();
-            } else {
-              unawaited(ad.dispose().catchError((Object _) {}));
-            }
-          },
-        ),
-      );
-      _ad = ad;
-      _timeout = Timer(const Duration(seconds: 25), () {
-        if (mounted && identical(_ad, ad) && !_ready) _discard();
+      setState(() {
+        _ad = ad;
+        _adRevision = revision;
       });
-      await ad.load();
+      // Keep one spare for the next placement, including a direct tab switch.
+      unawaited(_service.preloadBanner());
     } catch (error) {
-      _diagnostics.exception(AdStage.loading, error);
-      if (mounted) _discard();
+      _service.diagnostics.exception(AdStage.loading, error);
     } finally {
       _loading = false;
-      if (mounted && _ad == null && _reserved) setState(() => _reserved = false);
+      final retryLoad = _reload;
+      _reload = false;
+      if (mounted && _ad == null) {
+        if (retryLoad || revision != _service.consentRevision) {
+          unawaited(_load(retry: retryLoad));
+        } else if (_reserved) {
+          setState(() => _reserved = false);
+        }
+      }
     }
-  }
-
-  void _discard() {
-    _generation++;
-    _timeout?.cancel();
-    final old = _ad;
-    setState(() {
-      _ad = null;
-      _ready = false;
-      _reserved = false;
-    });
-    // First remove the platform view from the widget tree.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (old != null) unawaited(old.dispose().catchError((Object _) {}));
-    });
   }
 
   @override
   void dispose() {
-    _generation++;
-    _timeout?.cancel();
     _service.busy.removeListener(_onAdFlowChanged);
+    _service.online.removeListener(_onConnection);
     WidgetsBinding.instance.removeObserver(this);
     final ad = _ad;
-    if (ad != null) unawaited(ad.dispose().catchError((Object _) {}));
+    if (ad != null) disposeAd(ad);
     super.dispose();
   }
 
@@ -166,7 +138,7 @@ class _GameBannerAdState extends State<GameBannerAd> with WidgetsBindingObserver
           return const SizedBox.shrink();
         }
         final labelHeight = MediaQuery.textScalerOf(context).scale(12);
-        if (!_ready || ad == null) {
+        if (ad == null) {
           // Reserve space before loading so an arriving ad cannot replace a
           // cell under the player's finger. Failures collapse this empty lane.
           return SizedBox(height: _reserved ? 87 + labelHeight : 0);
@@ -194,7 +166,7 @@ class _GameBannerAdState extends State<GameBannerAd> with WidgetsBindingObserver
                   child: SizedBox(
                     width: ad.size.width.toDouble(),
                     height: ad.size.height.toDouble(),
-                    child: AdWidget(ad: ad),
+                    child: AdWidget(key: ObjectKey(ad), ad: ad),
                   ),
                 ),
               ),

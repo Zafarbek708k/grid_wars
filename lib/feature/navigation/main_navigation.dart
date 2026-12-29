@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:grid_wars/core/ads/app_open_ads_service.dart';
+import 'package:grid_wars/core/ads/game_ad_preloader.dart';
 import 'package:grid_wars/feature/navigation/presentation/blocs/navigator_cubit.dart';
 import 'package:grid_wars/feature/navigation/presentation/presentation/arcade_navigation_bar.dart';
 import 'package:grid_wars/feature/navigation/presentation/presentation/home_tab_controller_provider.dart';
@@ -21,6 +22,7 @@ class _MainNavigationState extends State<MainNavigation>
   late final ValueNotifier<int> _currentIndex;
   PageRoute<dynamic>? _pageRoute;
   final _appOpenAds = AppOpenAdsService.instance;
+  final _adPreloader = GameAdPreloader();
 
   final Map<NavBarEnum, GlobalKey<NavigatorState>> _navigatorKeys = {
     NavBarEnum.home: GlobalKey<NavigatorState>(),
@@ -33,6 +35,7 @@ class _MainNavigationState extends State<MainNavigation>
     super.initState();
     _canPop = ValueNotifier(true);
     _currentIndex = ValueNotifier(0);
+    _adPreloader.start();
     _appOpenAds.setHomeTabSelected(true);
     _controller = TabController(
       length: 3,
@@ -45,6 +48,7 @@ class _MainNavigationState extends State<MainNavigation>
   void _onTabChange() {
     final index = _controller.index;
     _currentIndex.value = index;
+    _adPreloader.selectHome(index == 0);
     _appOpenAds.setHomeTabSelected(index == 0);
     _canPop.value = index == 0;
   }
@@ -65,16 +69,23 @@ class _MainNavigationState extends State<MainNavigation>
   void didPush() => _appOpenAds.setMainRouteVisible(true);
 
   @override
-  void didPushNext() => _appOpenAds.setMainRouteVisible(false);
+  void didPushNext() {
+    _appOpenAds.setMainRouteVisible(false);
+    _adPreloader.setGameVisible(true);
+  }
 
   @override
-  void didPopNext() => _appOpenAds.setMainRouteVisible(true);
+  void didPopNext() {
+    _adPreloader.setGameVisible(false);
+    _appOpenAds.setMainRouteVisible(true);
+  }
 
   @override
   void didPop() => _appOpenAds.setMainRouteVisible(false);
 
   @override
   void dispose() {
+    _adPreloader.dispose();
     if (_pageRoute != null) _appOpenAds.routeObserver.unsubscribe(this);
     _appOpenAds.setMainRouteVisible(false);
     _appOpenAds.setHomeTabSelected(false);

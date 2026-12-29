@@ -3,29 +3,36 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
-import 'admob_config.dart';
-import 'ad_privacy.dart';
 import 'ad_diagnostics.dart';
+import 'ad_loaders.dart';
+import 'ad_privacy.dart';
+import 'ad_slot.dart';
+import 'admob_config.dart';
 
 enum RewardedResult { earned, skipped, unavailable, cancelled, busy }
 
-/// Shared initialization and privacy gate. Nothing blocks app startup.
-/// Full-screen flows remain explicit and exclusive app-wide.
+/// Background loads share SDK setup. Only an explicit full-screen flow or
+/// privacy form owns [busy], so prefetching never disables the gift buttons.
 class RewardedAdsService {
   RewardedAdsService._();
   static final instance = RewardedAdsService._();
   final busy = ValueNotifier(false);
+  final online = ValueNotifier(true);
   final diagnostics = AdDiagnostics();
   late final privacy = AdPrivacy(diagnostics: diagnostics);
+  late final _loaders = AdLoaders(diagnostics);
+  final _small = AdSlot<RewardedAd>();
+  final _large = AdSlot<RewardedInterstitialAd>();
+  final _banner = AdSlot<BannerAd>();
   Future<InitializationStatus>? _initialization;
+  int _consentRevision = 0;
+  int _cacheRevision = 0;
+  int get consentRevision => _consentRevision;
 
-  bool _foreground() =>
-      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+  bool _foreground() => WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
 
-  Future<void> _initialize() async {
-    if (_initialization == null) {
-      // GridArena includes family audiences. Apply conservative content and
-      // age treatment before initialization and use non-personalized requests.
+  Future<InitializationStatus> _configureSdk() async {
+    try {
       await MobileAds.instance
           .updateRequestConfiguration(
             RequestConfiguration(
@@ -35,295 +42,189 @@ class RewardedAdsService {
             ),
           )
           .timeout(const Duration(seconds: 3));
-      _initialization = MobileAds.instance.initialize();
-    }
-    try {
-      await _initialization!.timeout(const Duration(seconds: 12));
-    } on TimeoutException {
-      // SDK initialization itself is not cancelled by timeout. Keep its future
-      // so a retry cannot start another initialization concurrently.
-      rethrow;
+      return await MobileAds.instance.initialize();
     } catch (_) {
       _initialization = null;
       rethrow;
     }
   }
 
-  Future<RewardedResult> show({
-    required bool Function() canShow,
-    required bool Function() onEarned,
-  }) async {
-    final unitId = AdMobConfig.rewardedId;
-    if (unitId == null) return RewardedResult.unavailable;
-    if (busy.value) return RewardedResult.busy;
-    if (!_foreground() || !canShow()) return RewardedResult.cancelled;
-    diagnostics.clear();
-    busy.value = true;
-    RewardedAd? ad;
-    var stage = AdStage.consent;
-    try {
-      bool canPresent() => _foreground() && canShow();
-      if (!await privacy.ensureConsent(canPresent)) {
-        return RewardedResult.unavailable;
-      }
-      if (!canPresent()) return RewardedResult.cancelled;
-      stage = AdStage.initialization;
-      await _initialize();
-      if (!canPresent()) return RewardedResult.cancelled;
-      stage = AdStage.loading;
-      ad = await _load(unitId);
-      if (ad == null) return RewardedResult.unavailable;
-      if (!canPresent()) return RewardedResult.cancelled;
-      stage = AdStage.presentation;
-      final dismissed = Completer<RewardedResult>();
-      var rewarded = false;
-      var rewardCallbackHandled = false;
-      ad.fullScreenContentCallback = FullScreenContentCallback<RewardedAd>(
-        onAdDismissedFullScreenContent: (_) {
-          if (!dismissed.isCompleted) {
-            dismissed.complete(
-              rewarded ? RewardedResult.earned : RewardedResult.skipped,
-            );
-          }
-        },
-        onAdFailedToShowFullScreenContent: (_, error) {
-          diagnostics.record(
-            AdStage.presentation,
-            '${error.domain}/${error.code}',
-            error.message,
-          );
-          if (!dismissed.isCompleted) {
-            dismissed.complete(RewardedResult.unavailable);
-          }
-        },
-      );
-      await ad.show(
-        onUserEarnedReward: (_, _) {
-          if (rewardCallbackHandled || dismissed.isCompleted) return;
-          rewardCallbackHandled = true;
-          // Lifecycle can be inactive while native ad content is up. Validate
-          // the original run/route here, rather than requiring resumed state.
-          try {
-            if (canShow()) rewarded = onEarned();
-          } catch (error) {
-            diagnostics.exception(AdStage.reward, error);
-          }
-        },
-      );
-      return await dismissed.future;
-    } catch (error) {
-      diagnostics.exception(stage, error);
-      return RewardedResult.unavailable;
-    } finally {
-      if (ad != null) unawaited(ad.dispose().catchError((Object _) {}));
-      busy.value = false;
-    }
+  Future<void> _initialize() async {
+    // A caller timeout does not cancel native initialization.
+    await (_initialization ??= _configureSdk()).timeout(const Duration(seconds: 12));
   }
 
-  /// Uses the rewarded-interstitial format only after a caller has shown an
-  /// explicit reward explanation and an opt-out action.
-  Future<RewardedResult> showRewardedInterstitial({
-    required bool Function() canShow,
-    required bool Function() onEarned,
-  }) async {
-    final unitId = AdMobConfig.rewardedInterstitialId;
-    if (unitId == null) return RewardedResult.unavailable;
-    if (busy.value) return RewardedResult.busy;
-    if (!_foreground() || !canShow()) return RewardedResult.cancelled;
-    diagnostics.clear();
-    busy.value = true;
-    RewardedInterstitialAd? ad;
-    var stage = AdStage.consent;
+  /// No consent form is ever shown by a preload. Competing formats can
+  /// await the same UMP refresh and SDK startup without blocking the UI.
+  Future<bool> prepareAd({required String? adUnitId, required bool Function() canLoad}) async {
+    final revision = _cacheRevision;
+    bool allowed() => revision == _cacheRevision && !busy.value && _foreground() && canLoad();
+    if (adUnitId == null || !allowed()) return false;
     try {
-      bool canPresent() => _foreground() && canShow();
-      if (!await privacy.ensureConsent(canPresent)) {
-        return RewardedResult.unavailable;
-      }
-      if (!canPresent()) return RewardedResult.cancelled;
-      stage = AdStage.initialization;
+      await privacy.refreshForAds();
+      if (!allowed() || !await privacy.canRequestAds() || !allowed()) return false;
       await _initialize();
-      if (!canPresent()) return RewardedResult.cancelled;
-      stage = AdStage.loading;
-      ad = await _loadRewardedInterstitial(unitId);
-      if (ad == null) return RewardedResult.unavailable;
-      if (!canPresent()) return RewardedResult.cancelled;
-
-      stage = AdStage.presentation;
-      final dismissed = Completer<RewardedResult>();
-      var rewarded = false;
-      var rewardCallbackHandled = false;
-      ad.fullScreenContentCallback =
-          FullScreenContentCallback<RewardedInterstitialAd>(
-            onAdDismissedFullScreenContent: (_) {
-              if (!dismissed.isCompleted) {
-                dismissed.complete(
-                  rewarded ? RewardedResult.earned : RewardedResult.skipped,
-                );
-              }
-            },
-            onAdFailedToShowFullScreenContent: (_, error) {
-              diagnostics.record(
-                AdStage.presentation,
-                '${error.domain}/${error.code}',
-                error.message,
-              );
-              if (!dismissed.isCompleted) {
-                dismissed.complete(RewardedResult.unavailable);
-              }
-            },
-          );
-      await ad.show(
-        onUserEarnedReward: (_, _) {
-          if (rewardCallbackHandled || dismissed.isCompleted) return;
-          rewardCallbackHandled = true;
-          try {
-            if (canShow()) rewarded = onEarned();
-          } catch (error) {
-            diagnostics.exception(AdStage.reward, error);
-          }
-        },
-      );
-      return await dismissed.future;
-    } catch (error) {
-      diagnostics.exception(stage, error);
-      return RewardedResult.unavailable;
-    } finally {
-      if (ad != null) unawaited(ad.dispose().catchError((Object _) {}));
-      busy.value = false;
-    }
-  }
-
-  /// Inline banners never open a consent form automatically. If UMP needs a
-  /// choice, the explicit gift/privacy flow collects it before a later retry.
-  Future<bool> prepareBanner({required bool Function() canLoad}) async {
-    return prepareAd(adUnitId: AdMobConfig.bannerId, canLoad: canLoad);
-  }
-
-  /// Prepares an inline or preloaded format without ever showing a consent
-  /// form by itself. A missing network/consent result simply disables the ad.
-  Future<bool> prepareAd({
-    required String? adUnitId,
-    required bool Function() canLoad,
-  }) async {
-    if (adUnitId == null || busy.value || !_foreground() || !canLoad()) {
-      return false;
-    }
-    busy.value = true;
-    try {
-      await privacy.refresh();
-      if (!canLoad() || !_foreground() || !await privacy.canRequestAds()) {
-        return false;
-      }
-      await _initialize();
-      return canLoad() && _foreground();
+      return allowed();
     } catch (error) {
       diagnostics.exception(AdStage.initialization, error);
       return false;
+    }
+  }
+
+  Future<void> preloadBonuses({bool retry = false}) async {
+    final small = AdMobConfig.rewardedId;
+    final large = AdMobConfig.rewardedInterstitialId;
+    if ((small == null || _small.ready) && (large == null || _large.ready)) return;
+    if (!await prepareAd(adUnitId: small ?? large, canLoad: () => online.value)) return;
+    await Future.wait([
+      if (small != null) _small.fill(() => _loaders.rewarded(small), retry: retry),
+      if (large != null) _large.fill(() => _loaders.largeReward(large), retry: retry),
+    ]);
+  }
+
+  Future<void> preloadBanner({bool retry = false}) async {
+    final id = AdMobConfig.bannerId;
+    if (id == null || _banner.ready) return;
+    if (!await prepareAd(adUnitId: id, canLoad: () => online.value)) return;
+    await _banner.fill(() => _loaders.banner(id), retry: retry);
+  }
+
+  /// Reserve one unused banner across all placements. No BannerAd can be
+  /// mounted on two routes, even during a quick tab or route transition.
+  Future<BannerAd?> takeBanner(bool Function() canMount, {bool retry = false}) async {
+    if (!_banner.ready && online.value) await preloadBanner(retry: retry);
+    if (!_banner.ready || !canMount() || !_foreground() || busy.value) return null;
+    if (!await privacy.canRequestAds() || !canMount() || !_foreground() || busy.value) return null;
+    return _banner.take();
+  }
+
+  Future<RewardedResult> show({required bool Function() canShow, required bool Function() onEarned}) =>
+      _show<RewardedAd>(
+        unitId: AdMobConfig.rewardedId,
+        slot: _small,
+        load: _loaders.rewarded,
+        canShow: canShow,
+        onEarned: onEarned,
+        present: (ad, callbacks, earned) {
+          ad.fullScreenContentCallback = callbacks;
+          return ad.show(onUserEarnedReward: (_, _) => earned());
+        },
+      );
+
+  /// The caller shows the reward explanation and Skip option before this call.
+  Future<RewardedResult> showRewardedInterstitial({
+    required bool Function() canShow,
+    required bool Function() onEarned,
+  }) => _show<RewardedInterstitialAd>(
+    unitId: AdMobConfig.rewardedInterstitialId,
+    slot: _large,
+    load: _loaders.largeReward,
+    canShow: canShow,
+    onEarned: onEarned,
+    present: (ad, callbacks, earned) {
+      ad.fullScreenContentCallback = callbacks;
+      return ad.show(onUserEarnedReward: (_, _) => earned());
+    },
+  );
+
+  Future<RewardedResult> _show<T extends Ad>({
+    required String? unitId,
+    required AdSlot<T> slot,
+    required Future<T?> Function(String id) load,
+    required bool Function() canShow,
+    required bool Function() onEarned,
+    required Future<void> Function(T, FullScreenContentCallback<T>, VoidCallback) present,
+  }) async {
+    if (unitId == null) return RewardedResult.unavailable;
+    if (busy.value) return RewardedResult.busy;
+    bool canPresent() => _foreground() && canShow();
+    if (!canPresent()) return RewardedResult.cancelled;
+    diagnostics.clear();
+    busy.value = true;
+    T? ad;
+    var active = true;
+    var stage = AdStage.consent;
+    try {
+      // A ready ad still needs UMP authorization, but never a new network
+      // refresh just to display it. Only the SDK can decide if it plays offline.
+      if (!slot.ready && !online.value) return RewardedResult.unavailable;
+      if (!slot.ready) await privacy.refreshForAds();
+      if (!await privacy.canRequestAds()) {
+        _invalidate();
+        if (!online.value || !await privacy.ensureConsent(canPresent)) return RewardedResult.unavailable;
+      }
+      if (!canPresent()) return RewardedResult.cancelled;
+      if (!slot.ready) {
+        if (!online.value) return RewardedResult.unavailable;
+        stage = AdStage.initialization;
+        await _initialize();
+        if (!canPresent()) return RewardedResult.cancelled;
+        if (!online.value && !slot.ready) return RewardedResult.unavailable;
+        stage = AdStage.loading;
+        // Join an in-flight request. A late load can serve the next tap,
+        // but must never auto-present after this tap has timed out.
+        await slot.fill(() => load(unitId), retry: true).timeout(const Duration(seconds: 3));
+        if (!canPresent()) return RewardedResult.cancelled;
+        if (!await privacy.canRequestAds()) {
+          _invalidate();
+          return RewardedResult.unavailable;
+        }
+      }
+      if (!canPresent()) return RewardedResult.cancelled;
+      ad = slot.take();
+      if (ad == null) return RewardedResult.unavailable;
+      stage = AdStage.presentation;
+      final dismissed = Completer<RewardedResult>();
+      var rewarded = false;
+      var handled = false;
+      final callbacks = FullScreenContentCallback<T>(
+        onAdDismissedFullScreenContent: (_) {
+          if (!dismissed.isCompleted) {
+            dismissed.complete(rewarded ? RewardedResult.earned : RewardedResult.skipped);
+          }
+        },
+        onAdFailedToShowFullScreenContent: (_, error) {
+          diagnostics.record(AdStage.presentation, '${error.domain}/${error.code}', error.message);
+          if (!dismissed.isCompleted) dismissed.complete(RewardedResult.unavailable);
+        },
+      );
+      await present(ad, callbacks, () {
+        if (!active || handled || dismissed.isCompleted) return;
+        handled = true;
+        // Native fullscreen content can temporarily pause the Flutter view.
+        try {
+          if (canShow()) rewarded = onEarned();
+        } catch (error) {
+          diagnostics.exception(AdStage.reward, error);
+        }
+      });
+      return await dismissed.future;
+    } catch (error) {
+      diagnostics.exception(stage, error);
+      return RewardedResult.unavailable;
     } finally {
+      active = false;
+      if (ad != null) disposeAd(ad);
       busy.value = false;
     }
   }
 
-  Future<RewardedAd?> _load(String unitId) async {
-    final result = Completer<RewardedAd?>();
-    var accepting = true;
-    try {
-      unawaited(
-        RewardedAd.load(
-          adUnitId: unitId,
-          request: const AdRequest(nonPersonalizedAds: true),
-          rewardedAdLoadCallback: RewardedAdLoadCallback(
-            onAdLoaded: (ad) {
-              if (!accepting || result.isCompleted) {
-                unawaited(ad.dispose().catchError((Object _) {}));
-              } else {
-                result.complete(ad);
-              }
-            },
-            onAdFailedToLoad: (error) {
-              diagnostics.record(
-                AdStage.loading,
-                '${error.domain}/${error.code}',
-                error.message,
-              );
-              if (!result.isCompleted) result.complete(null);
-            },
-          ),
-        ).catchError((Object error) {
-          diagnostics.exception(AdStage.loading, error);
-          if (!result.isCompleted) result.complete(null);
-        }),
-      );
-      return await result.future.timeout(
-        const Duration(seconds: 20),
-        onTimeout: () {
-          diagnostics.record(
-            AdStage.loading,
-            'timeout',
-            'The rewarded ad did not finish loading.',
-          );
-          return null;
-        },
-      );
-    } finally {
-      accepting = false;
-    }
+  void _invalidate() {
+    _consentRevision++;
+    clearPreloads();
   }
 
-  Future<RewardedInterstitialAd?> _loadRewardedInterstitial(
-    String unitId,
-  ) async {
-    final result = Completer<RewardedInterstitialAd?>();
-    var accepting = true;
-    try {
-      unawaited(
-        RewardedInterstitialAd.load(
-          adUnitId: unitId,
-          request: const AdRequest(nonPersonalizedAds: true),
-          rewardedInterstitialAdLoadCallback:
-              RewardedInterstitialAdLoadCallback(
-                onAdLoaded: (ad) {
-                  if (!accepting || result.isCompleted) {
-                    unawaited(ad.dispose().catchError((Object _) {}));
-                  } else {
-                    result.complete(ad);
-                  }
-                },
-                onAdFailedToLoad: (error) {
-                  diagnostics.record(
-                    AdStage.loading,
-                    '${error.domain}/${error.code}',
-                    error.message,
-                  );
-                  if (!result.isCompleted) result.complete(null);
-                },
-              ),
-        ).catchError((Object error) {
-          diagnostics.exception(AdStage.loading, error);
-          if (!result.isCompleted) result.complete(null);
-        }),
-      );
-      return await result.future.timeout(
-        const Duration(seconds: 20),
-        onTimeout: () {
-          diagnostics.record(
-            AdStage.loading,
-            'timeout',
-            'The rewarded interstitial did not finish loading.',
-          );
-          return null;
-        },
-      );
-    } finally {
-      accepting = false;
-    }
+  void clearPreloads() {
+    _cacheRevision++;
+    _small.clear();
+    _large.clear();
+    _banner.clear();
   }
 
   Future<bool> showPrivacyOptions(bool Function() canPresent) async {
-    if (!AdMobConfig.enabled || busy.value || !_foreground() || !canPresent()) {
-      return false;
-    }
+    if (!AdMobConfig.enabled || busy.value || !_foreground() || !canPresent()) return false;
     busy.value = true;
+    _invalidate();
     try {
       return await privacy.showOptions(() => _foreground() && canPresent());
     } finally {

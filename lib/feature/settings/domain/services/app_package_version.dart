@@ -7,7 +7,7 @@ abstract final class AppPackageVersion {
     'GRID_ARENA_VERSION',
   );
   static const _debugFallback = '1.0.18';
-  static const _releaseFallback = '1.0.19';
+  static const _releaseFallback = '1.0.20';
 
   static String get _fallbackVersion {
     if (_configuredFallback.isNotEmpty) return _configuredFallback;

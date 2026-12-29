@@ -1,0 +1,6 @@
+<en-US>
+• Meet Super Platformer’s new hero in a refreshed animated intro.
+• Enjoy smoother running, jumping, and landing animations.
+• Watch turtles turn, blink, and tuck into their shells when you land on them.
+• Look for new dust clouds and sparks when you land or bounce off a turtle.
+</en-US>

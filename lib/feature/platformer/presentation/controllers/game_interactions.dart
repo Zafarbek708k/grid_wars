@@ -53,6 +53,8 @@ extension _GameInteractions on GameController {
       final bool stomped = player.velocityY >= 0 && previousPlayerBottom <= turtle.rect.top + 8;
       if (stomped) {
         turtle.defeated = true;
+        // Keep the feet on the shell for the first frame of the rebound.
+        player.y = turtle.y - player.height;
         player.velocityY = -(player.isBig ? GameConfig.jumpForceBig : GameConfig.jumpForce) * 0.48;
         player.isGrounded = false;
         player.isJumping = true;

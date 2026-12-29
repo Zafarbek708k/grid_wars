@@ -23,11 +23,22 @@ class TurtleModel {
   final double speed;
   double direction = -1;
   bool defeated = false;
+  double stride = 0;
+  double turnAge = 1;
+  double defeatAge = 0;
+  static const double retreatDuration = .64;
+
+  bool get visible => !defeated || defeatAge < retreatDuration;
 
   Rect get rect => Rect.fromLTWH(x, y, width, height);
 
   void update(double dt) {
-    if (defeated) return;
+    if (defeated) {
+      if (visible) defeatAge += dt;
+      return;
+    }
+    final previousX = x;
+    final previousDirection = direction;
     x += direction * speed * dt;
     if (x <= patrolStart) {
       x = patrolStart;
@@ -36,5 +47,7 @@ class TurtleModel {
       x = patrolEnd - width;
       direction = -1;
     }
+    stride = (stride + (x - previousX).abs() / (width * .9)) % 1;
+    turnAge = direction == previousDirection ? turnAge + dt : 0;
   }
 }

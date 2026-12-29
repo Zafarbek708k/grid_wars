@@ -215,8 +215,11 @@ class GameController extends ChangeNotifier {
     for (final turtle in level.turtles) {
       turtle.update(dt);
     }
+    final previousX = player.x;
+    final wasGrounded = player.isGrounded;
     _updatePhysics(dt);
     _checkTurtleCollisions(previousPlayerBottom);
+    player.advanceMotion(dt, previousX: previousX, wasGrounded: wasGrounded);
     _checkCollectibles();
     _checkFinishCollision();
     _updateCamera(dt);

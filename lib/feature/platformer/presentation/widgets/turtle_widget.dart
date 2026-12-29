@@ -1,96 +1,44 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:grid_wars/feature/platformer/domain/entities/turtle_model.dart';
+
+import '../../domain/entities/turtle_model.dart';
+import 'character_sprite.dart';
 
 class TurtleWidget extends StatelessWidget {
-  const TurtleWidget({
-    super.key,
-    required this.turtle,
-    required this.animationTime,
-  });
+  const TurtleWidget({super.key, required this.turtle});
 
   final TurtleModel turtle;
-  final double animationTime;
 
   @override
   Widget build(BuildContext context) {
-    final bool facingLeft = turtle.direction < 0;
-    final double step = math.sin(animationTime * 12) * 2;
-    return Transform(
-      alignment: Alignment.center,
-      transform: facingLeft ? Matrix4.rotationY(math.pi) : Matrix4.identity(),
-      child: CustomPaint(
-        size: Size(turtle.width, turtle.height),
-        painter: _TurtlePainter(step: step, defeated: turtle.defeated),
-      ),
+    final t = turtle.defeatAge;
+    final retreating = turtle.defeated;
+    final bounce = ((t - .14) / .25).clamp(0.0, 1.0);
+    return CharacterSprite(
+      sheet: CharacterSheet.turtle,
+      size: Size(turtle.width, turtle.height),
+      frame: _frame(),
+      facingLeft: turtle.direction < 0,
+      impactAge: retreating ? t : 1,
+      lift: retreating ? .1 * math.sin(bounce * math.pi) : 0,
+      lean: retreating ? 0 : .023 * math.sin(turtle.stride * math.pi * 2),
+      opacity: retreating ? ((TurtleModel.retreatDuration - t) / .21).clamp(0.0, 1.0) : 1,
     );
   }
-}
 
-class _TurtlePainter extends CustomPainter {
-  const _TurtlePainter({required this.step, required this.defeated});
-
-  final double step;
-  final bool defeated;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (defeated) return;
-    final double cx = size.width / 2;
-    final Paint paint = Paint()..isAntiAlias = true;
-    final Rect shadow = Rect.fromCenter(
-      center: Offset(cx, size.height - 2),
-      width: 34,
-      height: 7,
-    );
-    paint.color = const Color(0x30000000);
-    canvas.drawOval(shadow, paint);
-
-    paint.shader = const LinearGradient(
-      colors: [Color(0xff79cf63), Color(0xff2e7f47)],
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-    ).createShader(Rect.fromLTWH(7, 6, 29, 22));
-    canvas.drawOval(const Rect.fromLTWH(7, 6, 29, 22), paint);
-    paint.shader = null;
-    paint.color = const Color(0xffb7e574);
-    canvas.drawOval(const Rect.fromLTWH(13, 10, 18, 14), paint);
-    paint.color = const Color(0xffd59646);
-    canvas.drawOval(const Rect.fromLTWH(30, 10, 12, 14), paint);
-    paint.color = const Color(0xfff5d08d);
-    canvas.drawOval(const Rect.fromLTWH(35, 15, 7, 6), paint);
-    paint.color = const Color(0xff203c2a);
-    canvas.drawCircle(const Offset(36, 13), 1.4, paint);
-
-    paint.color = const Color(0xff3b8e4b);
-    for (final point in [
-      Offset(10, 23 + step),
-      Offset(20, 24 - step),
-      Offset(29, 24 + step),
-    ]) {
-      canvas.drawOval(
-        Rect.fromCenter(center: point, width: 9, height: 6),
-        paint,
-      );
+  int _frame() {
+    if (turtle.defeated) {
+      // Surprise, tuck, pull the head in, then leave the shell briefly visible.
+      if (turtle.defeatAge < .06) return 12;
+      if (turtle.defeatAge < .13) return 13;
+      if (turtle.defeatAge < .21) return 14;
+      return 15;
     }
-    paint.color = const Color(0xfff0bd55);
-    canvas.drawCircle(const Offset(20, 16), 2.2, paint);
-    canvas.drawCircle(const Offset(27, 14), 2.2, paint);
-    paint
-      ..color = const Color(0xffffffff)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1;
-    canvas.drawArc(
-      const Rect.fromLTWH(10, 8, 24, 20),
-      math.pi,
-      math.pi,
-      false,
-      paint,
-    );
-    paint.style = PaintingStyle.fill;
+    if (turtle.turnAge < .05) return 2;
+    if (turtle.turnAge < .12) return 1;
+    if (turtle.turnAge < .16) return 0;
+    if (turtle.turnAge < .21) return 3;
+    return 4 + (turtle.stride * 8).floor() % 8;
   }
-
-  @override
-  bool shouldRepaint(covariant _TurtlePainter oldDelegate) =>
-      oldDelegate.step != step || oldDelegate.defeated != defeated;
 }

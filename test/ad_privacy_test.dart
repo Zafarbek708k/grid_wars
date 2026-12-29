@@ -17,7 +17,9 @@ class _ConsentInfo implements ConsentInformation {
     OnConsentInfoUpdateFailureListener failureListener,
   ) {
     updates++;
-    refreshSucceeds ? successListener() : failureListener(FormError(errorCode: 3, message: 'Publisher has no configured forms.'));
+    refreshSucceeds
+        ? successListener()
+        : failureListener(FormError(errorCode: 3, message: 'Publisher has no configured forms.'));
   }
 
   @override
@@ -33,7 +35,8 @@ class _ConsentInfo implements ConsentInformation {
   }
 
   @override
-  Future<PrivacyOptionsRequirementStatus> getPrivacyOptionsRequirementStatus() async => PrivacyOptionsRequirementStatus.notRequired;
+  Future<PrivacyOptionsRequirementStatus> getPrivacyOptionsRequirementStatus() async =>
+      PrivacyOptionsRequirementStatus.notRequired;
   @override
   Future<bool> isConsentFormAvailable() async => false;
   @override
@@ -56,6 +59,23 @@ void main() {
   tearDown(() {
     ConsentInformation.instance = original;
     privacy.requiredOptions.dispose();
+  });
+
+  test('preloads reuse the launch refresh and still check current UMP permission', () async {
+    info.refreshSucceeds = true;
+    await privacy.refresh();
+    await Future.wait([privacy.refreshForAds(), privacy.refreshForAds()]);
+    expect(info.updates, 1);
+    expect(await privacy.canRequestAds(), isFalse);
+    info.allowed = true;
+    expect(await privacy.canRequestAds(), isTrue);
+  });
+
+  test('a failed background refresh can recover on reconnect', () async {
+    expect(await privacy.refreshForAds(), isFalse);
+    info.refreshSucceeds = true;
+    expect(await privacy.refreshForAds(), isTrue);
+    expect(info.updates, 2);
   });
 
   test('a failed refresh may reuse permission only when UMP explicitly allows it', () async {

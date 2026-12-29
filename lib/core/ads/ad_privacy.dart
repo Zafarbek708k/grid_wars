@@ -12,6 +12,11 @@ class AdPrivacy {
   final AdDiagnostics diagnostics;
   final requiredOptions = ValueNotifier(false);
   Future<bool>? _pendingRefresh;
+  bool _updatedThisLaunch = false;
+
+  // Reuse a successful launch update, never a locally inferred permission.
+  // Each ad must still pass UMP's canRequestAds check.
+  Future<bool> refreshForAds() => _pendingRefresh ?? (_updatedThisLaunch ? Future.value(true) : refresh());
 
   Future<bool> refresh() => _pendingRefresh ??= _refresh().whenComplete(() => _pendingRefresh = null);
 
@@ -46,6 +51,7 @@ class AdPrivacy {
         },
       );
       await _refreshOptions();
+      _updatedThisLaunch = ok;
       return ok;
     } catch (error) {
       diagnostics.exception(AdStage.consent, error);
@@ -54,13 +60,15 @@ class AdPrivacy {
   }
 
   Future<void> _refreshOptions() async {
-    final status = await ConsentInformation.instance.getPrivacyOptionsRequirementStatus().timeout(const Duration(seconds: 3));
+    final status = await ConsentInformation.instance.getPrivacyOptionsRequirementStatus().timeout(
+      const Duration(seconds: 3),
+    );
     requiredOptions.value = status == PrivacyOptionsRequirementStatus.required;
   }
 
   Future<bool> ensureConsent(bool Function() canPresent) async {
     try {
-      final refreshed = await refresh();
+      final refreshed = await refreshForAds();
       if (!canPresent()) return false;
       if (!refreshed) {
         // Google's UMP flow allows its own cached permission after a failed
@@ -90,7 +98,11 @@ class AdPrivacy {
       await _refreshOptions();
       final allowed = await _canRequestAds();
       if (!allowed && diagnostics.lastFailure == null) {
-        diagnostics.record(AdStage.consent, 'not_allowed', 'UMP has not authorized ad requests. Check Privacy & messaging in AdMob.');
+        diagnostics.record(
+          AdStage.consent,
+          'not_allowed',
+          'UMP has not authorized ad requests. Check Privacy & messaging in AdMob.',
+        );
       }
       return allowed;
     } catch (error) {
